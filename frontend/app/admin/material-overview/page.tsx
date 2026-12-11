@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowRight, Boxes, CheckCircle2, ClipboardList, Clock3, 
 import { EmptyState, formatDate, PageHeading, StatusBadge } from "@/components/common/ui";
 import { http } from "@/lib/http";
 
-type Summary = { pending: number; approved: number; rejected: number; lowStock: number };
+type Summary = { pending: number; delayed: number; approved: number; rejected: number; lowStock: number };
 type RequestRow = { id: number; status: string; requester_name: string; created_at: string; item_count: number };
 type Material = { id: number; name: string; unit: string; stock_quantity: number; low_stock_threshold: number; active: boolean };
 
@@ -18,8 +18,9 @@ export default function MaterialOverviewPage() {
   useEffect(() => { Promise.all([http<Summary>("/admin/dashboard/summary"), http<RequestRow[]>("/admin/material-requests?size=5"), http<Material[]>("/admin/materials?size=100")]).then(([stats, recent, stock]) => { setSummary(stats); setRequests(recent); setMaterials(stock); }).catch(() => setError("Material overview could not be loaded.")); }, []);
   const low = materials.filter((m) => m.active && m.stock_quantity <= m.low_stock_threshold).slice(0, 5);
   const stats = [
-    { label: "Total requests", value: summary ? summary.pending + summary.approved + summary.rejected : "—", icon: ClipboardList, color: "text-brand-700" },
+    { label: "Total requests", value: summary ? summary.pending + summary.delayed + summary.approved + summary.rejected : "—", icon: ClipboardList, color: "text-brand-700" },
     { label: "Pending", value: summary?.pending ?? "—", icon: Clock3, color: "text-[#b45100]" },
+    { label: "Delayed", value: summary?.delayed ?? "—", icon: Clock3, color: "text-[#b45100]" },
     { label: "Approved", value: summary?.approved ?? "—", icon: CheckCircle2, color: "text-emerald-700" },
     { label: "Rejected", value: summary?.rejected ?? "—", icon: XCircle, color: "text-red-700" },
     { label: "Materials shown", value: materials.length || "—", icon: Boxes, color: "text-brand-700" },

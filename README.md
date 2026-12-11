@@ -71,6 +71,6 @@ In `frontend/`, run `npm run test` and then `npm run build`. See [progress](docs
 
 ## Email setup status
 
-- Development and tests default to `MAIL_MODE=LOG`. Approval and rejection write a notification row, then the after-commit listener logs the decision and marks the row sent.
-- SMTP delivery is not implemented in the current build. `MAIL_MODE=SMTP` marks notification attempts failed. Do not use this build for real email delivery.
-- The startup guard refuses the Resend SMTP host outside the `prod` profile and checks sender and password settings for production SMTP. These checks do not make SMTP functional.
+- Development and tests default to `MAIL_MODE=LOG`. Approval, delay and rejection write a notification row, then the after-commit listener logs the subject and body and marks the row sent. LOG mode sends no email.
+- Production can use `MAIL_MODE=SMTP` with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM_ADDRESS`. SMTP is blocked outside the prod profile to protect school staff during development. Failed delivery marks the notification FAILED without changing the request; the admin can retry it. Configure the real server and sender before production use.
+- The startup guard blocks all SMTP delivery outside the `prod` profile and requires host, sender, username and password in production. Live SMTP delivery has not been tested with school accounts.

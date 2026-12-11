@@ -1,6 +1,6 @@
 # HTTP API
 
-Requests use the same-origin `/api` prefix and JSON. The table records the current handlers. List handlers accept page and size and currently return arrays without a total count. The inventory picker retrieves active materials and their current stock.
+Requests use the same-origin `/api` prefix and JSON. The table records the current handlers. List handlers accept page and size and currently return arrays without a total count. The requester picker retrieves active material names and units only. Inventory quantities are available through admin endpoints.
 
 | Method and path | Access | Payload and result |
 | --- | --- | --- |
@@ -10,12 +10,13 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `POST /api/admin/auth/login` | Public | Email and password for the admin session. Rejects teachers with the generic credential error. |
 | `POST /api/auth/logout` | Signed in | Ends the current session. |
 | `GET /api/auth/me` | Signed in | Current user's ID, name, email and role. |
-| `GET /api/materials` | Teacher or admin | Active materials with units and stock. |
-| `POST /api/material-requests` | Teacher or admin | Original answers and items with material ID and quantity. Returns the new ID and derived reference. |
+| `GET /api/materials` | Teacher or admin | Active material IDs, names and units only. No stock fields. |
+| `POST /api/material-requests` | Teacher or admin | Original answers and items with material ID and positive quantity. Submission does not require available stock. Returns the new ID and derived reference. |
 | `GET /api/admin/material-requests` | Admin | Newest-first list filtered by status, page and size. Search is not implemented. |
-| `GET /api/admin/material-requests/{id}` | Admin | Request, answers, requester, items with current stock, decision, scheduled pickup time and email status. |
-| `POST /api/admin/material-requests/{id}/approve` | Admin | Takes `{ pickupAt }` as a local date-time in Asia/Phnom_Penh. Requires a future pickup time and commits the schedule, approval, inventory deduction and notification together. |
-| `POST /api/admin/material-requests/{id}/reject` | Admin | Takes `{ reason }` and commits rejection. |
+| `GET /api/admin/material-requests/{id}` | Admin | Request, answers, requester, decision, delay reason and date, items with current stock and shortage, scheduled pickup time and notification status. |
+| `POST /api/admin/material-requests/{id}/approve` | Admin | Takes `{ pickupAt }` as a local date-time in Asia/Phnom_Penh. Requires a future pickup time and accepts Pending or Delayed, rechecks stock, and commits the schedule, approval, inventory deduction and notification together. |
+| `POST /api/admin/material-requests/{id}/delay` | Admin | Takes `{ reason, expectedAvailability? }`. Changes Pending to Delayed without touching stock and queues a notification. |
+| `POST /api/admin/material-requests/{id}/reject` | Admin | Takes `{ reason }` and rejects Pending or Delayed without touching stock. |
 | `POST /api/admin/material-requests/{id}/resend-email` | Admin | Retries a failed email or a pending email older than two minutes. |
 | `GET /api/admin/materials` | Admin | Paged inventory entries. |
 | `POST /api/admin/materials` | Admin | Creates a material from name, unit, threshold and initial stock. |
@@ -28,4 +29,4 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `POST /api/admin/teachers/{id}/reset-password` | Admin | `{ password }` changes a teacher password and clears a login lock. |
 | `GET /api/admin/dashboard/summary` | Admin | Counts by request status and low-stock count. |
 
-Handled business and validation errors use `application/problem+json` with a machine-readable `code`. Bean Validation errors carry an `errors` field map. Stock conflicts currently include only a message, not structured shortages. An already-decided request returns 409. Authentication and authorization failures return 401 and 403 respectively. Mutation calls require the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie.
+Handled business and validation errors use `application/problem+json` with a machine-readable `code`. Bean Validation errors carry an `errors` field map. Stock conflicts currently include only a message, not structured shortages. Approved and rejected requests return 409 on further decisions. Delayed requests can later be approved or rejected. A second delay returns 409. Authentication and authorization failures return 401 and 403 respectively. Mutation calls require the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie.

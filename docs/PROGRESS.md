@@ -78,3 +78,12 @@ The stakeholder clarified that the dropdown choices are not available yet and as
 
 - Root cause: the browser parsed the `datetime-local` value in its own timezone while the backend interpreted the same value in Asia/Phnom_Penh. This could disable confirmation for a valid future pickup on devices in timezones ahead of Phnom Penh.
 - The modal now validates against the Phnom Penh instant and shows a specific message when approval is unavailable. Inventory and server authorization remain unchanged.
+
+## Delayed request and inventory privacy update
+
+- Requester material responses and form no longer disclose stock or limit quantities by stock. Admin details show current stock and shortages.
+- Added V4 migration for DELAYED status, delay audit data and notification type. Pending can be delayed; delayed can later be approved or rejected. Approval still locks and rechecks materials before deduction.
+- Added delay dialog, filter, badge, statistics and notification template. Production SMTP can send after commit when configured; development remains in LOG mode.
+- Live MySQL workflow testing needs a configured test schema.
+
+Verification for this update: `./mvnw verify` passed the backend unit suite, including submission above stock, zero stock, delayed decisions, privacy DTO and mail failure. `npm run test` and `npm run build` passed. A live MySQL migration and request flow could not run because test database credentials were unavailable; local MySQL rejected the current account. No real email was sent.

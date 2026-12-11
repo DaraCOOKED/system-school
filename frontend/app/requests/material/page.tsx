@@ -31,7 +31,7 @@ export default function MaterialRequestPage() {
     }).catch((failure) => {
       if (failure instanceof ApiError && failure.status === 401)
         router.replace("/login?redirect=%2Frequests%2Fmaterial");
-      else setError("Inventory is unavailable. Check the backend and try again.");
+      else setError("Materials are unavailable. Check the backend and try again.");
     }).finally(() => setLoading(false));
   }, [router]);
 
@@ -47,12 +47,10 @@ export default function MaterialRequestPage() {
       if (!position) throw Error("Enter your position or subject taught.");
       if (!selectedDepartment) throw Error("Select your section or department.");
       if (selectedDepartment === "Other" && !otherDepartment) throw Error("Please specify your department.");
-      const fresh = await listMaterials();
-      setMaterials(fresh);
       const ids = lines.map((line) => Number(line.materialId));
       if (ids.some((id) => !id) || new Set(ids).size !== ids.length) throw Error("Choose a different material for each line.");
       const items = lines.map((line) => ({ materialId: Number(line.materialId), quantity: Number(line.quantity) }));
-      if (items.some(({ materialId, quantity }) => !Number.isInteger(quantity) || quantity < 1 || quantity > (fresh.find((material) => material.id === materialId)?.stockQuantity ?? 0))) throw Error("Check each quantity against the current stock.");
+      if (items.some(({ quantity }) => !Number.isInteger(quantity) || quantity < 1)) throw Error("Enter a positive whole quantity for each material.");
       const result = await submitRequest({
         position, department: selectedDepartment,
         otherDepartment, otherRemarks: String(values.get("otherRemarks") ?? ""), items,
@@ -87,8 +85,7 @@ export default function MaterialRequestPage() {
       </section>
       <section className="space-y-4 border-t border-line pt-6"><h2 className="text-xl font-semibold text-brand-900">Materials</h2><p className="text-sm text-muted">Material Request; you can write in Khmer Language or in English.</p>
         {lines.map((line, index) => {
-          const selected = materials.find((material) => String(material.id) === line.materialId);
-          return <div key={index} className="grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-[1fr_120px_44px]"><div><label className="font-medium" htmlFor={`material-${index}`}>Material {index + 1}</label><select id={`material-${index}`} required value={line.materialId} onFocus={() => listMaterials().then(setMaterials)} onChange={(event) => updateLine(index, { materialId: event.target.value })} className={fieldClass}><option value="">Select a material</option>{materials.map((material) => <option key={material.id} value={material.id} disabled={material.stockQuantity === 0 || lines.some((other, otherIndex) => otherIndex !== index && other.materialId === String(material.id))}>{material.name} · {material.unit} · {material.stockQuantity} in stock</option>)}</select>{selected && <p className="mt-1 text-xs text-muted">{selected.stockQuantity} {selected.unit} available</p>}</div><div><label className="font-medium" htmlFor={`quantity-${index}`}>Quantity</label><input id={`quantity-${index}`} className={fieldClass} type="number" min="1" step="1" required value={line.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></div><button type="button" aria-label={`Remove material ${index + 1}`} disabled={lines.length === 1} onClick={() => setLines((current) => current.filter((_, position) => position !== index))} className="mt-8 grid size-11 place-items-center rounded-lg border border-line text-red-700 disabled:opacity-40"><Trash2 size={18} /></button></div>;
+          return <div key={index} className="grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-[1fr_120px_44px]"><div><label className="font-medium" htmlFor={`material-${index}`}>Material {index + 1}</label><select id={`material-${index}`} required value={line.materialId} onFocus={() => listMaterials().then(setMaterials)} onChange={(event) => updateLine(index, { materialId: event.target.value })} className={fieldClass}><option value="">Select a material</option>{materials.map((material) => <option key={material.id} value={material.id} disabled={lines.some((other, otherIndex) => otherIndex !== index && other.materialId === String(material.id))}>{material.name} · {material.unit}</option>)}</select></div><div><label className="font-medium" htmlFor={`quantity-${index}`}>Quantity</label><input id={`quantity-${index}`} className={fieldClass} type="number" min="1" step="1" required value={line.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></div><button type="button" aria-label={`Remove material ${index + 1}`} disabled={lines.length === 1} onClick={() => setLines((current) => current.filter((_, position) => position !== index))} className="mt-8 grid size-11 place-items-center rounded-lg border border-line text-red-700 disabled:opacity-40"><Trash2 size={18} /></button></div>;
         })}
         <button type="button" disabled={lines.length >= 20} onClick={() => setLines((current) => [...current, { materialId: "", quantity: "1" }])} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-600 px-4 font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50"><Plus size={17} />Add another material</button>
       </section>

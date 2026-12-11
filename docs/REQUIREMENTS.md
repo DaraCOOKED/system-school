@@ -8,7 +8,7 @@ The client is PSE Institute's School of Business. Teacher NAY Sreyroth is the so
 | --- | --- |
 | CR-1–3 | Separate requester and admin sides. The homepage contains the PSE branding, a title and description, four request cards, and an Admin icon. Only Material Request is active. Its page preserves the original Google Form questions. |
 | CR-4–6 | Authorized teachers and the administrator submit multiple distinct inventory materials with separate, validated quantities. Stock is fetched live. |
-| CR-7–9 | Statuses are Pending, Approved, and Rejected. Only the administrator decides, with a reason required for rejection. The Admin icon opens a separate admin sign-in page. |
+| CR-7–9 | Statuses are Pending, Delayed, Approved, and Rejected. Only the administrator decides, with reasons required for delay and rejection. The Admin icon opens a separate admin sign-in page. |
 | CR-10–12 | Notify the requester on a decision, include the rejection reason where applicable, and include the scheduled pickup date and time on approval. Deduct stock only on approval. Use PSE blue and white branding with the logo. |
 | CR-13 | Suppliers, purchasing, payments, multi-level approval, delegation, other request systems, requester registration, WebSockets, and editing or cancelling requests are outside this project. |
 
@@ -24,7 +24,7 @@ The admin Dashboard is a service landing page. Material Overview has its own rou
 
 - One users table supports TEACHER and ADMIN. Admin provisions teacher accounts. Email and password are a demonstration sign-in approach. The application will not provide self-registration or institutional single sign-on in this scope.
 - Requester identity is read-only and comes from the account. Admin can submit requests.
-- Pending requests do not reserve stock. Submission validates current stock. Approval checks and deducts stock under transactional row locks.
+- Pending requests do not reserve stock. Submission validates positive quantities without restricting them to stock. Approval checks and deducts stock under transactional row locks.
 - Decision emails run after commit. Failed sends can be retried independently of the decision.
 - References use `MR-{local year}-{ID padded to four digits}`. UI strings stay centralized for a later translation.
 - Materials have a unit, low-stock threshold, and active flag. Deactivate materials to preserve history.
@@ -63,3 +63,7 @@ The stakeholder has not yet supplied the original options for the required `You 
 ## Updated material request form (11 December 2026)
 
 The requester card shows the authenticated account name and email as a non-editable profile. Requester identity comes from the server session and is never accepted in the submission payload. Work Information contains a required `Position / Subject taught` text field, plus a required department choice of `School of Business (SoB)`, `Foundation Studies (FS)`, or `Other`. Selecting Other requires a department name, which is stored as the request's department. The student class question is removed from new submissions. The legacy nullable `student_class` database column remains for existing records and requires no migration.
+
+## Stakeholder workflow update
+
+Teachers and staff can request positive whole quantities even above stock, including zero-stock materials. Requester APIs and pages expose only material identity and unit, never inventory figures. Admins see stock and shortages. Requests can move from Pending to Approved, Delayed or Rejected, and from Delayed to Approved or Rejected. Approved and Rejected are final. A delay requires an administrator reason, may include an expected availability date, does not affect stock, and is notified after commit. Approval still requires future pickup scheduling and sufficient stock under row locks. Partial fulfillment and automatic approval after restocking are excluded.

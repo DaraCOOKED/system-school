@@ -14,6 +14,6 @@ class NotificationListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void afterCommit(DecisionEvent event) {
-        notifications.process(event.requestId());
+        notifications.process(event.requestId(), event.notificationType());
     }
 }

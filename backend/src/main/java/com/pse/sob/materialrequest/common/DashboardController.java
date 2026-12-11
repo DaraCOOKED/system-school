@@ -18,6 +18,7 @@ class DashboardController {
         return Map.of(
                 "pending", count("SELECT COUNT(*) FROM material_requests WHERE status = 'PENDING'"),
                 "approved", count("SELECT COUNT(*) FROM material_requests WHERE status = 'APPROVED'"),
+                "delayed", count("SELECT COUNT(*) FROM material_requests WHERE status = 'DELAYED'"),
                 "rejected", count("SELECT COUNT(*) FROM material_requests WHERE status = 'REJECTED'"),
                 "lowStock", count("SELECT COUNT(*) FROM materials WHERE active = TRUE AND stock_quantity <= low_stock_threshold"));
     }

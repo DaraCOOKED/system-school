@@ -3,6 +3,7 @@ package com.pse.sob.materialrequest.request;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -95,6 +96,23 @@ class RequestRepository {
                 """, requestId, status, email);
     }
 
+    void delay(long requestId, long adminId, String reason, LocalDate expectedAvailability, Instant at) {
+        jdbc.update("""
+                UPDATE material_requests SET status = 'DELAYED', delay_reason = ?,
+                    expected_availability = ?, delayed_by = ?, delayed_at = ?,
+                    version = version + 1 WHERE id = ?
+                """, reason, expectedAvailability == null ? null : java.sql.Date.valueOf(expectedAvailability),
+                adminId, java.sql.Timestamp.from(at), requestId);
+        String email = jdbc.queryForObject("""
+                SELECT u.email FROM material_requests r JOIN users u ON u.id = r.requester_id
+                WHERE r.id = ?
+                """, String.class, requestId);
+        jdbc.update("""
+                INSERT INTO email_notifications (request_id, notification_type, recipient_email, status)
+                VALUES (?, 'DELAYED', ?, 'PENDING')
+                """, requestId, email);
+    }
+
     List<java.util.Map<String, Object>> list(String status, int page, int size) {
         String where = status == null ? "" : " WHERE r.status = ?";
         String sql = """
@@ -109,9 +127,11 @@ class RequestRepository {
     java.util.Map<String, Object> detail(long id) {
         var headers = jdbc.queryForList("""
                 SELECT r.id, r.status, r.you_are, r.student_class, r.section, r.other_remarks, r.pickup_at,
-                       r.rejection_reason, r.created_at, r.decided_at, u.full_name AS requester_name,
+                       r.rejection_reason, r.delay_reason, r.expected_availability, r.delayed_at,
+                       du.full_name AS delayed_by_name, r.created_at, r.decided_at, u.full_name AS requester_name,
                        u.email AS requester_email
-                FROM material_requests r JOIN users u ON u.id = r.requester_id WHERE r.id = ?
+                FROM material_requests r JOIN users u ON u.id = r.requester_id
+                LEFT JOIN users du ON du.id = r.delayed_by WHERE r.id = ?
                 """, id);
         var header = headers.stream().findFirst().orElseThrow(() ->
                 new com.pse.sob.materialrequest.common.BusinessException(
@@ -119,7 +139,8 @@ class RequestRepository {
         var result = new java.util.LinkedHashMap<String, Object>(header);
         result.put("items", jdbc.queryForList("""
                 SELECT i.id, i.material_id, i.material_name, i.unit, i.quantity,
-                       m.stock_quantity AS current_stock FROM material_request_items i
+                       m.stock_quantity AS current_stock,
+                       GREATEST(i.quantity - m.stock_quantity, 0) AS shortage FROM material_request_items i
                 JOIN materials m ON m.id = i.material_id WHERE i.request_id = ? ORDER BY i.material_id
                 """, id));
         result.put("email", jdbc.queryForList("""

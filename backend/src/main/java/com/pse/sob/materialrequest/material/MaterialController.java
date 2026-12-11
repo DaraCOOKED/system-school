@@ -14,10 +14,9 @@ class MaterialController {
         this.materials = materials;
     }
 
-    record MaterialView(long id, String name, String unit, int stockQuantity, int lowStockThreshold) {
+    record MaterialView(long id, String name, String unit) {
         static MaterialView from(Material material) {
-            return new MaterialView(material.getId(), material.getName(), material.getUnit(),
-                    material.getStockQuantity(), material.getLowStockThreshold());
+            return new MaterialView(material.getId(), material.getName(), material.getUnit());
         }
     }
 

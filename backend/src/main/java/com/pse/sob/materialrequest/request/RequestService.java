@@ -3,6 +3,7 @@ package com.pse.sob.materialrequest.request;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -44,9 +45,6 @@ class RequestService {
             if (!material.active()) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "A material is inactive.");
             }
-            if (material.stock() < item.quantity()) {
-                throw new BusinessException(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK", "Requested quantity exceeds stock.");
-            }
             materials.put(item.materialId(), material);
         }
         long id = requests.insert(requesterId, input, section);
@@ -65,7 +63,7 @@ class RequestService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     void approve(long id, String adminEmail, LocalDateTime scheduledPickup) {
-        var request = pending(id);
+        var request = actionable(id);
         if (scheduledPickup == null || !scheduledPickup.atZone(PHNOM_PENH).toInstant().isAfter(Instant.now())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Pickup time must be in the future.");
         }
@@ -81,25 +79,44 @@ class RequestService {
         }
         for (var item : items) requests.deduct(materials.get(item.materialId()), item, adminId);
         requests.decide(id, adminId, "APPROVED", null, scheduledPickup.atZone(PHNOM_PENH).toInstant(), Instant.now());
-        events.publishEvent(new DecisionEvent(id));
+        events.publishEvent(new DecisionEvent(id, "APPROVED"));
     }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     void reject(long id, String adminEmail, String reason) {
-        pending(id);
+        actionable(id);
         String trimmed = reason == null ? "" : reason.strip();
         if (trimmed.length() < 5 || trimmed.length() > 500) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Rejection reason must be 5 to 500 characters.");
         }
         requests.decide(id, requests.requesterId(adminEmail), "REJECTED", trimmed, null, Instant.now());
-        events.publishEvent(new DecisionEvent(id));
+        events.publishEvent(new DecisionEvent(id, "REJECTED"));
     }
 
-    private RequestRepository.RequestRow pending(long id) {
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    void delay(long id, String adminEmail, String reason, LocalDate expectedAvailability) {
         var request = requests.lockRequest(id).orElseThrow(() ->
                 new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Request not found."));
         if (!request.status().equals("PENDING")) {
+            throw new BusinessException(HttpStatus.CONFLICT, "REQUEST_ALREADY_DECIDED", "Only pending requests can be delayed.");
+        }
+        String trimmed = reason == null ? "" : reason.strip();
+        if (trimmed.length() < 5 || trimmed.length() > 500) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Delay reason must be 5 to 500 characters.");
+        }
+        if (expectedAvailability != null && expectedAvailability.isBefore(LocalDate.now(PHNOM_PENH))) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Expected availability must not be in the past.");
+        }
+        requests.delay(id, requests.requesterId(adminEmail), trimmed, expectedAvailability, Instant.now());
+        events.publishEvent(new DecisionEvent(id, "DELAYED"));
+    }
+
+    private RequestRepository.RequestRow actionable(long id) {
+        var request = requests.lockRequest(id).orElseThrow(() ->
+                new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Request not found."));
+        if (!request.status().equals("PENDING") && !request.status().equals("DELAYED")) {
             throw new BusinessException(HttpStatus.CONFLICT, "REQUEST_ALREADY_DECIDED", "Request was already decided.");
         }
         return request;

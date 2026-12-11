@@ -6,7 +6,7 @@ MySQL 8.x, InnoDB and utf8mb4. Database sessions and ORM timestamps use UTC. The
 | --- | --- |
 | `users` | Unique lowercase email, BCrypt password hash, role, activation, login lock fields and timestamps. A generated unique slot limits the schema to one ADMIN. |
 | `materials` | Unique name, unit, active flag, non-negative stock and low-stock threshold, timestamps and optimistic lock version. |
-| `material_requests` | Requester and optional decider reference users. Status and decision fields have a consistency check. Indexed by `(status, created_at)` and requester. |
+| `material_requests` | Requester and optional decider reference users. Status supports PENDING, DELAYED, APPROVED and REJECTED. Delay reason, expected availability, delaying admin and time are retained when a delayed request is later approved or rejected. A consistency check protects status fields. Indexed by `(status, created_at)` and requester. |
 | `material_request_items` | References a request and a material. Unique on request plus material. Positive quantity and name and unit snapshots. |
 | `stock_movements` | References a material and performer and optionally a unique request item. Before and after totals are non-negative and must match the signed change. Adjustments require a reason. Append only. |
 | `email_notifications` | References a request. One row per request and decision type with delivery status, attempt count, last error and timestamps. |
@@ -16,3 +16,5 @@ MySQL 8.x, InnoDB and utf8mb4. Database sessions and ORM timestamps use UTC. The
 Keep applied migrations intact. Use `V2` and later for shared changes. Original form columns are pending the exact stakeholder questions. Test and production load no development fixture migrations.
 
 `V2` adds `you_are`, `student_class`, `section`, and `other_remarks` to `material_requests`. The fields remain nullable for records created before the original question schema is finalized. The requester name uses the account relation, and the materials question uses the item relation.
+
+`V3` adds the UTC pickup time required on approval. `V4` expands both request and notification status enums with DELAYED, adds delay audit fields and an optional expected availability date, and replaces the decision consistency check without removing existing records. Delayed requests do not reserve or deduct stock.

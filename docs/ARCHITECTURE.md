@@ -6,6 +6,6 @@ Spring Boot owns authentication, authorization, inventory, requests and notifica
 
 The backend permits health and sign-in calls publicly. Its session authentication and route rules protect every admin endpoint. CSRF tokens are issued by `GET /api/auth/csrf` and sent by the frontend HTTP wrapper on mutations. The current frontend uses that wrapper directly. TanStack Query is still unavailable from the restricted package registry.
 
-The decision transaction locks the request and materials, writes the outcome, inventory movements and notification, then commits. The after-commit listener processes log-mode notifications in a separate transaction. SMTP mode currently records a failed notification because its mail dependency and delivery code are not yet present.
+The decision transaction locks the request and materials, writes the outcome, inventory movements and notification, then commits. The after-commit listener processes the exact decision notification after commit in a separate transaction. Development LOG mode records the subject and body without delivering. Production SMTP mode sends via Spring Mail when configured; delivery failures update only notification state and can be retried.
 
 The dev profile loads dev fixtures and supports local HTTP cookies. Production and test load the shared Flyway locations and use secure cookie defaults. The test profile targets its own MySQL schema.

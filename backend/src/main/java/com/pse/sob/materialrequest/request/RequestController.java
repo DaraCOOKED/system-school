@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import jakarta.validation.constraints.Size;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +28,7 @@ class RequestController {
 
     record Rejection(@NotBlank String reason) {}
     record Approval(@NotNull LocalDateTime pickupAt) {}
+    record Delay(@NotBlank @Size(min = 5, max = 500) String reason, LocalDate expectedAvailability) {}
 
     @GetMapping("/admin/material-requests")
     java.util.List<java.util.Map<String, Object>> list(
@@ -52,6 +55,11 @@ class RequestController {
     @PostMapping("/admin/material-requests/{id}/approve")
     void approve(@PathVariable long id, @Valid @RequestBody Approval input, Authentication authentication) {
         service.approve(id, authentication.getName(), input.pickupAt());
+    }
+
+    @PostMapping("/admin/material-requests/{id}/delay")
+    void delay(@PathVariable long id, @Valid @RequestBody Delay input, Authentication authentication) {
+        service.delay(id, authentication.getName(), input.reason(), input.expectedAvailability());
     }
 
     @PostMapping("/admin/material-requests/{id}/reject")
