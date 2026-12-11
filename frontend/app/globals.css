@@ -1,1 +1,34 @@
 @import "tailwindcss";
+
+:root {
+  --brand-900: #0b2a5b;
+  --brand-700: #12489a;
+  --brand-600: #1b5cb8;
+  --brand-100: #dce9f9;
+  --brand-50: #f2f7fd;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #d5deea;
+  --surface: #ffffff;
+  --background: #f8fafd;
+}
+
+@theme inline {
+  --color-brand-900: var(--brand-900);
+  --color-brand-700: var(--brand-700);
+  --color-brand-600: var(--brand-600);
+  --color-brand-100: var(--brand-100);
+  --color-brand-50: var(--brand-50);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; }
+body { margin: 0; background: var(--background); color: var(--text); font-family: var(--font-inter), var(--font-khmer), system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+:lang(km), .khmer { font-family: var(--font-khmer), system-ui, sans-serif; line-height: 1.8; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+button, input { font: inherit; }
+button, a, input { transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
+:focus-visible { outline: 3px solid var(--brand-600); outline-offset: 3px; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }

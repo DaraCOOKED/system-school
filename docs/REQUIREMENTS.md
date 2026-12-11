@@ -31,3 +31,5 @@ The interface is in English with Khmer text support. Store UTC timestamps and di
 - Use generic approval wording until the stakeholder supplies pickup instructions. The email contact line is configurable and the production sender and reply details are open.
 - The first boot of an empty database requires configured admin credentials. Development demo teachers are created only when a demo password is provided.
 - Dependency versions use the verified stable Spring Boot 4.1 line, a matching Tailwind 4 release pair, and React 19 as permitted by the selected Next.js peer ranges. The development runtime follows Vitest's supported Node range.
+
+The local font files are sourced from the installed Inter font in the workspace and the system's Noto Sans Khmer font. They are self-hosted through `next/font/local` to keep the build independent of Google Fonts network access.

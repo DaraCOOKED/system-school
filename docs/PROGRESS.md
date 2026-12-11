@@ -30,3 +30,14 @@
 ## Remaining
 
 Phases 2 through 10 are pending. Phase 1 startup, end-to-end health, and builds still need to be verified with access to the pinned dependencies and MySQL.
+
+## Continued work on 11 December 2026
+
+- Replaced the Phase 1 frontend placeholder with the Request Services homepage and four cards. The Material Request card opens its page. The three other services show Coming Soon.
+- Added separate teacher and admin sign-in page shells, plus the Material Request requester and materials sections. Submission stays disabled until server authentication, inventory, and the exact original questions are implemented.
+- Added PSE fallback color tokens, reusable typography rules, Lucide icons, and local Inter and Noto Sans Khmer fonts loaded through next/font/local. The approved logo is still required.
+- Added the Next.js generated AGENTS.md and npm lockfile. Installed Lucide from a cached package tarball because registry DNS was unavailable in this sandbox.
+- Frontend Vitest checks passed (2 tests). TypeScript noEmit passed. Production builds failed in the sandbox because Turbopack could not bind a process port and the webpack path could not parse TypeScript showConfig output.
+- Backend four bootstrap unit tests passed after selecting Mockito's subclass maker. The full Maven verify still failed resolving a Maven plugin dependency through the read-only cache and unavailable DNS.
+
+The remaining phases have not met their definition of done. The exact Google Form questions and approved PSE logo are required for the requested final product.

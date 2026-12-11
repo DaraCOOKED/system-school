@@ -15,3 +15,5 @@
 3. Approve when all items can be fulfilled or reject with a reason. The status is final. Approval deducts stock and records movements.
 4. Check email status and resend a failed or stale pending notification where allowed.
 5. Restock, adjust, or deactivate inventory, view movement history, and manage authorized teacher accounts.
+
+The current public route displays the four services. The Material Request route displays the requester and materials sections with a visible missing-questions notice. The sign-in pages are interface shells while backend authentication is pending.
