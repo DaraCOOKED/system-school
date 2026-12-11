@@ -35,6 +35,7 @@ export default function MaterialRequestPage() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const values = new FormData(event.currentTarget);
     setError("");
     setBusy(true);
     try {
@@ -44,7 +45,6 @@ export default function MaterialRequestPage() {
       if (ids.some((id) => !id) || new Set(ids).size !== ids.length) throw Error("Choose a different material for each line.");
       const items = lines.map((line) => ({ materialId: Number(line.materialId), quantity: Number(line.quantity) }));
       if (items.some(({ materialId, quantity }) => !Number.isInteger(quantity) || quantity < 1 || quantity > (fresh.find((material) => material.id === materialId)?.stockQuantity ?? 0))) throw Error("Check each quantity against the current stock.");
-      const values = new FormData(event.currentTarget);
       const result = await submitRequest({
         youAre: String(values.get("youAre") ?? ""), studentClass: String(values.get("studentClass") ?? ""),
         section: String(values.get("section") ?? ""), otherRemarks: String(values.get("otherRemarks") ?? ""), items,

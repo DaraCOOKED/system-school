@@ -16,9 +16,9 @@ export function SignInShell({ admin = false }: { admin?: boolean }) {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
-    const form = new FormData(event.currentTarget);
     try {
       await signIn(String(form.get("email")), String(form.get("password")), admin);
       router.replace(admin ? "/admin" : redirect?.startsWith("/") && !redirect.startsWith("//") ? redirect : "/requests/material");
