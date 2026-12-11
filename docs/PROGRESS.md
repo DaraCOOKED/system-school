@@ -50,6 +50,14 @@ A PSE Institute School of Business logo PNG was found in a local temporary asset
 
 The stakeholder clarified that the dropdown choices are not available yet and asked to continue. The two choices are temporarily free-text fields, with the deviation recorded in REQUIREMENTS.md. The request flow remains unfinished because authentication, inventory, decisions and email still need implementation and their selected dependencies are unavailable through the restricted package registries in this workspace.
 
+## Approved UI redesign (11 December 2026)
+
+- Rebuilt the public homepage, request form presentation, success page, both sign-in shells, general admin dashboard, material overview, request list and details, inventory, and teacher management using shared PSE colors and components. The ten reference screens map to actual routes; the teacher sign-in and teacher management routes are retained for existing functionality.
+- Added an expandable Material Overview group to the responsive admin sidebar. The three inactive services remain visibly Coming Soon. The General Dashboard now presents services, while Material Overview shows real request and stock data.
+- Added an admin-only, read-only `/api/admin/materials/movements` endpoint and Stock History page. Existing stock transactions and movement writes were not changed.
+- Verification: Java 21 `mvn verify` passed with 8 tests run and 1 MySQL integration test skipped. Frontend `npm run test` passed 2 tests, TypeScript `--noEmit` passed, and `npm run build` passed using webpack, including all 13 routes. The original Turbopack build failed because its CSS worker could not bind a process port even outside the sandbox; the frontend build script now selects webpack.
+- No live MySQL end-to-end request, decision, or stock movement flow was run in this workspace. The original dropdown choices and approved final logo are still outstanding as recorded above.
+
 ## Continued implementation after phase stops were waived
 
 - Added session sign-in, CSRF cookie handling, account lockout, role rules, active-material lookup, request submission, approval and rejection handlers, inventory management, dashboard summary, teacher account management, and the matching frontend screens.

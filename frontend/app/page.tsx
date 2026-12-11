@@ -1,27 +1,9 @@
 import Link from "next/link";
-import { Archive, ArrowUpRight, CalendarCheck, Copy, Package, ShieldCheck } from "lucide-react";
+import { Archive, ArrowRight, CalendarDays, Copy, Package, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { strings } from "@/lib/strings";
 
-const icons = [Package, CalendarCheck, Archive, Copy];
-
+const icons = [Package, CalendarDays, Archive, Copy];
 export default function Home() {
-  return <main className="min-h-screen px-5 py-12 sm:px-8 sm:py-16">
-    <Link href="/admin/login" aria-label={strings.admin} title={strings.admin} className="absolute right-5 top-5 grid size-11 place-items-center rounded-lg border border-line bg-white text-brand-900 hover:bg-brand-50 sm:right-8 sm:top-8"><ShieldCheck size={20} aria-hidden="true" /></Link>
-    <div className="mx-auto max-w-5xl pt-10 sm:pt-14">
-      <BrandLogo />
-      <div className="mb-10 mt-14 max-w-2xl sm:mb-12">
-        <h1 className="text-3xl font-semibold tracking-tight text-brand-900 sm:text-4xl">{strings.homeTitle}</h1>
-        <p className="mt-4 text-base text-muted sm:text-lg">{strings.homeDescription}</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
-        {strings.services.map((service, index) => {
-          const Icon = icons[index];
-          const inner = <><span className="flex items-start justify-between gap-3"><span className={`grid size-12 place-items-center rounded-xl ${service.active ? "bg-brand-100 text-brand-700" : "bg-slate-100 text-slate-500"}`}><Icon size={23} strokeWidth={1.8} aria-hidden="true" /></span>{service.active ? <ArrowUpRight size={20} className="text-brand-700" aria-hidden="true" /> : <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{strings.comingSoon}</span>}</span><span className="mt-6 block text-lg font-semibold text-ink">{service.title}</span><span className="mt-1 block text-sm text-muted">{service.description}</span></>;
-          const styles = `block min-h-52 rounded-xl border bg-white p-6 shadow-[0_2px_12px_rgba(11,42,91,0.04)] ${service.active ? "border-line hover:border-brand-600 hover:shadow-[0_5px_20px_rgba(11,42,91,0.09)]" : "border-line opacity-75"}`;
-          return service.active ? <Link className={styles} href={service.href} key={service.title}>{inner}</Link> : <div className={styles} aria-disabled="true" key={service.title}>{inner}</div>;
-        })}
-      </div>
-    </div>
-  </main>;
+  return <main className="min-h-screen px-4 py-8 sm:px-8 sm:py-12"><div className="mx-auto max-w-6xl"><header className="flex items-center justify-between gap-4"><BrandLogo /><Link href="/admin/login" aria-label="Administrator sign in" className="btn btn-secondary text-sm"><ShieldCheck size={18} /><span className="hidden sm:inline">Admin sign in</span></Link></header><section className="mx-auto max-w-3xl py-14 text-center sm:py-20"><span className="rounded-full bg-brand-100 px-4 py-2 text-xs font-bold uppercase tracking-widest text-brand-900">PSE Institute · School of Business</span><h1 className="page-title mt-6 text-[clamp(2rem,5vw,3.4rem)]!">{strings.homeTitle}</h1><p className="mx-auto mt-4 max-w-xl text-base text-muted sm:text-lg">{strings.homeDescription}</p></section><section aria-label="Request services" className="grid gap-4 sm:grid-cols-2 lg:gap-5">{strings.services.map((service, index) => { const Icon = icons[index]; const content = <><div className="flex items-start justify-between gap-3"><span className={`grid size-13 place-items-center rounded-xl ${service.active ? "bg-brand-100 text-brand-700" : "bg-[#eef3f5] text-brand-900"}`}><Icon size={27} /></span>{!service.active && <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-900">Coming soon</span>}</div><h2 className="mt-6 text-lg font-bold text-brand-900">{service.title}</h2><p className="mt-1 text-sm text-muted">{service.description}</p>{service.active && <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700">Open form <ArrowRight size={16} /></span>}</>; const className = `panel panel-pad block min-h-52 ${service.active ? "border-brand-700 transition-shadow hover:shadow-lg" : ""}`; return service.active ? <Link key={service.title} className={className} href={service.href}>{content}</Link> : <div key={service.title} className={className} aria-disabled="true">{content}</div>; })}</section></div></main>;
 }

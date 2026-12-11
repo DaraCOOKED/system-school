@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --brand-900: #0b2a5b;
-  --brand-700: #12489a;
-  --brand-600: #1b5cb8;
-  --brand-100: #dce9f9;
-  --brand-50: #f2f7fd;
-  --text: #0f172a;
-  --muted: #475569;
-  --border: #d5deea;
+  --brand-900: #024a6c;
+  --brand-700: #006fba;
+  --brand-600: #006fba;
+  --brand-100: #d9f1f2;
+  --brand-50: #edf8fa;
+  --orange: #f58220;
+  --light-blue: #75cdd1;
+  --text: #122f43;
+  --muted: #526879;
+  --border: #d9e4ea;
   --surface: #ffffff;
-  --background: #f8fafd;
+  --background: #f4f8fa;
 }
 
 @theme inline {
@@ -28,7 +30,25 @@
 html { min-height: 100%; }
 body { margin: 0; background: var(--background); color: var(--text); font-family: var(--font-inter), var(--font-khmer), system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
 :lang(km), .khmer { font-family: var(--font-khmer), system-ui, sans-serif; line-height: 1.8; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
-button, input { font: inherit; }
-button, a, input { transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
-:focus-visible { outline: 3px solid var(--brand-600); outline-offset: 3px; }
+button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { transition: background-color 150ms, border-color 150ms, box-shadow 150ms; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+.page-title { font-size: clamp(1.7rem, 3vw, 2.25rem); font-weight: 750; letter-spacing: -.035em; line-height: 1.15; color: var(--brand-900); }
+.page-subtitle { margin-top: .5rem; color: var(--muted); }
+.panel { border: 1px solid var(--border); background: white; border-radius: 1rem; box-shadow: 0 5px 22px rgb(2 74 108 / .045); }
+.panel-pad { padding: clamp(1.15rem, 2vw, 1.75rem); }
+.field { display: block; width: 100%; min-height: 2.75rem; padding: .6rem .8rem; border: 1px solid #b9cdd8; border-radius: .65rem; background: white; color: var(--text); }
+.field:focus { border-color: var(--brand-700); outline: 2px solid #75cdd1; outline-offset: 1px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .65rem 1.1rem; border-radius: .65rem; font-weight: 650; text-align: center; }
+.btn-primary { background: var(--brand-700); color: white; }
+.btn-primary:hover { background: var(--brand-900); }
+.btn-secondary { border: 1px solid #a9c2d0; background: white; color: var(--brand-900); }
+.btn-secondary:hover { background: var(--brand-50); }
+.btn-danger { background: #b53636; color: white; }
+.btn-danger:hover { background: #902626; }
+.btn:disabled { opacity: .5; }
+.data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.data-table th { padding: .8rem 1rem; background: #eaf4f7; color: var(--brand-900); font-weight: 700; white-space: nowrap; }
+.data-table td { padding: .9rem 1rem; border-top: 1px solid var(--border); vertical-align: middle; }
+.data-table tbody tr:hover { background: #f8fbfc; }

@@ -106,6 +106,26 @@ class AdminMaterialController {
                 """, id, size, page * size);
     }
 
+    @GetMapping("/movements")
+    List<Map<String, Object>> allMovements(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) Long materialId) {
+        if (page < 0 || size < 1 || size > 100 || (materialId != null && materialId < 1))
+            throw invalid("Invalid movement filter or page.");
+        String sql = """
+                SELECT sm.id, sm.material_id, m.name AS material_name, m.unit,
+                    sm.movement_type, sm.quantity_change, sm.quantity_before,
+                    sm.quantity_after, sm.reason, sm.created_at,
+                    ri.request_id
+                FROM stock_movements sm
+                JOIN materials m ON m.id = sm.material_id
+                LEFT JOIN material_request_items ri ON ri.id = sm.request_item_id
+                """ + (materialId == null ? "" : "WHERE sm.material_id = ? ")
+                + "ORDER BY sm.created_at DESC, sm.id DESC LIMIT ? OFFSET ?";
+        return materialId == null ? jdbc.queryForList(sql, size, page * size)
+                : jdbc.queryForList(sql, materialId, size, page * size);
+    }
+
     private BusinessException invalid(String message) {
         return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
     }

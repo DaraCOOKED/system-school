@@ -14,6 +14,12 @@ The client is PSE Institute's School of Business. Teacher NAY Sreyroth is the so
 
 The interface is in English with Khmer text support. Store UTC timestamps and display them in Asia/Phnom Penh. Support desktop and mobile layouts, visible focus, and WCAG AA contrast for text.
 
+## Approved interface reference (11 December 2026)
+
+The stakeholder approved `references/ui-board.png` as the visual reference for all ten illustrated screens. Recreate the interface with components and real application data, using Navy Blue `#024A6C`, Orange `#F58220`, Light Blue `#75CDD1`, and Chenda Blue `#006FBA`. The image is not a page background and its sample names, counts, dates, and materials are not application data.
+
+The admin Dashboard is a service landing page. Material Overview has its own route and shows request and inventory data. The admin sidebar has Dashboard; an expandable Material Overview group with Overview, Material Requests, Inventory Management, and Stock History; the three coming-soon services; and Logout. Teacher management remains accessible as an admin utility. Stock History lists actual database movements. All pages need responsive layouts and shared spacing and components. The existing form questions and server-backed request, decision, and stock behavior remain in force.
+
 ## Proposed defaults in use
 
 - One users table supports TEACHER and ADMIN. Admin provisions teacher accounts. Email and password are a demonstration sign-in approach. The application will not provide self-registration or institutional single sign-on in this scope.

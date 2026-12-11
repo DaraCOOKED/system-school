@@ -10,7 +10,7 @@ import { listMaterials, type Material } from "@/features/materials/api";
 import { submitRequest } from "@/features/requests/api";
 import { ApiError } from "@/lib/http";
 
-const fieldClass = "mt-2 block min-h-11 w-full rounded-lg border border-line bg-white px-3 text-ink focus:border-brand-600";
+const fieldClass = "field mt-2";
 type Line = { materialId: string; quantity: string };
 
 export default function MaterialRequestPage() {
@@ -61,13 +61,13 @@ export default function MaterialRequestPage() {
   }
 
   if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" role="status">Loading request form…</main>;
-  return <main className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
-    <header className="flex items-center justify-between gap-4 border-b border-line pb-6"><BrandLogo linked /><button className="text-sm font-medium text-brand-700 hover:underline" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></header>
+  return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+    <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><button className="text-sm font-medium text-brand-700 hover:underline" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></header>
     <Link href="/" className="mt-8 inline-flex items-center gap-2 text-sm text-brand-700 hover:underline"><ArrowLeft size={16} aria-hidden="true" />Request services</Link>
-    <h1 className="mt-7 text-3xl font-semibold tracking-tight text-brand-900">Material Request</h1>
+    <h1 className="page-title mt-7">Material Request</h1>
     <p className="mt-2 text-muted">Request materials from the School of Business administration office.</p>
-    <form onSubmit={submit} className="mt-9 space-y-7 rounded-xl border border-line bg-white p-6 shadow-sm sm:p-8">
-      <section><h2 className="text-xl font-semibold text-brand-900">Requester</h2><p className="mt-2 text-sm text-muted">{user?.fullName}<br />{user?.email}</p></section>
+    <form onSubmit={submit} className="panel mt-8 space-y-7 p-5 sm:p-8">
+      <section><h2 className="text-xl font-semibold text-brand-900">Requester information</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><label className="block font-medium">Requestor's name <span className="text-red-700">*</span><input className="field mt-2 bg-brand-50" readOnly value={user?.fullName ?? ""} /></label></div><div><label className="block font-medium">Requestor's email<input className="field mt-2 bg-brand-50" readOnly value={user?.email ?? ""} /></label></div></div></section>
       <section className="space-y-5 border-t border-line pt-6"><h2 className="text-xl font-semibold text-brand-900">Original form questions</h2>
         <div><label className="block font-medium" htmlFor="you-are">You are: <span className="text-red-700">*</span></label><input id="you-are" name="youAre" className={fieldClass} required maxLength={100} /></div>
         <div><label className="block font-medium" htmlFor="student-class">If you are a student, Please write your class.</label><input id="student-class" name="studentClass" className={fieldClass} maxLength={255} /></div>
@@ -82,7 +82,7 @@ export default function MaterialRequestPage() {
       </section>
       <section className="border-t border-line pt-6"><label className="block font-medium" htmlFor="remarks">Other remarks; if you have.</label><input id="remarks" name="otherRemarks" className={fieldClass} /></section>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" disabled={busy || !user} className="min-h-11 rounded-lg bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700 disabled:opacity-55">{busy ? "Submitting…" : "Submit request"}</button>
+      <button type="submit" disabled={busy || !user} className="btn btn-primary w-full sm:w-auto">{busy ? "Submitting…" : "Submit request"}</button>
     </form>
   </main>;
 }
