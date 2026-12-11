@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: sob-material-request
+  datasource:
+    url: "${DB_URL:jdbc:mysql://127.0.0.1:3306/pse_material_request}"
+    username: "${DB_USERNAME}"
+    password: "${DB_PASSWORD}"
+    hikari:
+      connection-init-sql: "SET time_zone = '+00:00'"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: true
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 2h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: true
+
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      base-path: /api
+      exposure:
+        include: health
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      show-components: never
+
+app:
+  bootstrap:
+    admin-name: "${ADMIN_NAME:}"
+    admin-email: "${ADMIN_EMAIL:}"
+    admin-initial-password: "${ADMIN_INITIAL_PASSWORD:}"
+---
+spring:
+  config:
+    activate:
+      on-profile: "dev & !prod & !test"
+    import: "optional:file:../.env[.properties]"
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

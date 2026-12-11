@@ -1,0 +1,16 @@
+# Database
+
+MySQL 8.x, InnoDB and utf8mb4. Database sessions and ORM timestamps use UTC. The dev schema is `pse_material_request`. The test schema is `pse_material_request_test`.
+
+| Table | Relationships and constraints |
+| --- | --- |
+| `users` | Unique lowercase email, BCrypt password hash, role, activation, login lock fields and timestamps. A generated unique slot limits the schema to one ADMIN. |
+| `materials` | Unique name, unit, active flag, non-negative stock and low-stock threshold, timestamps and optimistic lock version. |
+| `material_requests` | Requester and optional decider reference users. Status and decision fields have a consistency check. Indexed by `(status, created_at)` and requester. |
+| `material_request_items` | References a request and a material. Unique on request plus material. Positive quantity and name and unit snapshots. |
+| `stock_movements` | References a material and performer and optionally a unique request item. Before and after totals are non-negative and must match the signed change. Adjustments require a reason. Append only. |
+| `email_notifications` | References a request. One row per request and decision type with delivery status, attempt count, last error and timestamps. |
+
+`V1` creates the shared schema. Dev-only `V1.1` inserts three zero-stock demo materials. After Flyway runs, the admin bootstrap creates the only administrator from environment credentials. The dev seeder adds initial stock and movements together, and creates sample teachers with BCrypt hashes when configured. A zero initial amount requires no movement because stock did not change.
+
+Keep applied migrations intact. Use `V2` and later for shared changes. Original form columns are pending the exact stakeholder questions. Test and production load no development fixture migrations.

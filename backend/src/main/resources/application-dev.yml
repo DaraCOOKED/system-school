@@ -1,0 +1,3 @@
+app:
+  seed:
+    password: "${DEV_SEED_PASSWORD:}"

@@ -1,0 +1,32 @@
+# Progress
+
+## Phase 1
+
+- Created the repository on `feat/material-request`, the Spring Boot and App Router projects, and the same-origin API rewrite.
+- Added shared and dev-only Flyway migrations, development and test database configuration, administrator bootstrap, dev fixtures, and a protected default HTTP configuration with a public health endpoint.
+- Added the bootstrap unit tests, opt-in MySQL startup test, and rewrite tests.
+- Added setup instructions, repository rules, and phase documentation.
+
+## Blockers and open questions
+
+- Exact original Google Form questions are missing. The form and question-specific migrations depend on the stakeholder's original wording, order, options, and required rules.
+- Approved PSE logo PNG is missing from the asset path. Logo-based brand color sampling is pending.
+- Package registry DNS and database sockets are restricted in this workspace. The npm install could not generate a lockfile.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| Java and toolchain | Default Java 25.0.5.1, Java 21.0.13.1 available and selected for backend checks, Maven 3.9.12, Node 22.22.0, npm 11.11.1, MySQL client 8.4.13. |
+| `mvn verify` and `spring-boot:run` | Blocked resolving the pinned Spring Boot 4.1.3 parent. Maven Central failed DNS resolution even with a writable Maven cache. The parent is absent from the offline cache. |
+| Backend source and unit tests | A temporary build against cached Spring Boot 4.1.2, without unavailable Flyway MySQL, JDBC driver and Actuator artifacts, compiled on Java 21. Four bootstrap unit tests passed. The MySQL startup test was skipped. |
+| `npm install` | Online attempt returned `EAI_AGAIN`. Offline lockfile attempt returned `ENOTCACHED`. |
+| Frontend test, build and start | `npm run test` could not locate Vitest. `npm run build` and `npm run dev` could not locate Next.js. |
+| Rewrite configuration | Two direct Node assertions passed for the default backend origin and a configured backend origin with a trailing slash. |
+| Migration SQL | A disposable MySQL 8.4 initialization applied the shared schema and development fixture statements directly, confirmed by the six table files and a final sentinel table. This exercised MySQL DDL and seed SQL outside Flyway and did not start the service. |
+| Live MySQL and health | MySQL TCP and local socket probes did not connect. Docker socket access was denied. HTTP health probes on ports 8080 and 3000 failed to open sockets. |
+| Configuration and Git | POM XML, frontend package JSON and the Spring YAML files parsed. `git diff --cached --check` passed. |
+
+## Remaining
+
+Phases 2 through 10 are pending. Phase 1 startup, end-to-end health, and builds still need to be verified with access to the pinned dependencies and MySQL.
