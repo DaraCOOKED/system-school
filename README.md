@@ -2,7 +2,7 @@
 
 Team Carrot-6 · PSE Innovation Challenge 2026–27
 
-The School of Business portal will let authorized teachers request materials from live inventory and let the administrator decide requests and manage stock. The current implementation contains the Phase 1 foundation. See [progress](docs/PROGRESS.md) for verification status and open items.
+The School of Business portal will let authorized teachers request materials from live inventory and let the administrator decide requests and manage stock. The current implementation contains the backend foundation and a public portal shell. The homepage shows four services and the Material Request page shows the requester and materials sections. Sign-in, submitting requests, inventory, decisions, notifications and the original form questions are still pending. See [progress](docs/PROGRESS.md) for verification status and open items.
 
 ## Prerequisites
 
