@@ -48,3 +48,7 @@ The two screenshots in the connected `03 - Material Request Screenshots` folder 
 | 5 | `Other remarks; if you have.` | Short text | No | `other_remarks`. |
 
 The screenshots show closed dropdowns, so their choices cannot yet be verified. Source files are `Material Request - 01.png` and `Material Request - 02.png` in the connected Drive folder. The original form link is `https://forms.gle/8XaMKQrieQfewLkh8`, found in `02 - SoB All Requesting Forms.pdf`. The browser tool could not open it. Requester email is supplied by the signed-in account and is not a question in the screenshots.
+
+## Temporary choice handling
+
+The stakeholder has not yet supplied the original options for the required `You are:` and `Your section (SoB or FS, or Any department)` dropdowns. As authorized on 11 December 2026, these answers will temporarily be free text with required, length-limited validation. Replace them with the exact options and server allowlists when supplied. This is a temporary deviation from the original option-preservation requirement.
