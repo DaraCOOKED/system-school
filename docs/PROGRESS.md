@@ -45,3 +45,5 @@ The remaining phases have not met their definition of done. The exact Google For
 ## Original question discovery
 
 The connected Drive contains two screenshots of the original Material Request Google Form. They confirm the wording and required state of six questions. The two dropdowns are closed in the screenshots, leaving their options unknown. A `V2` migration now adds columns for the answer fields that are not supplied by the account or the materials picker. The remaining question options are requested from the user.
+
+A PSE Institute School of Business logo PNG was found in a local temporary asset directory and copied to the expected frontend brand path. Its provenance as the team's approved final asset has not been verified.
