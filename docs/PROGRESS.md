@@ -41,3 +41,7 @@ Phases 2 through 10 are pending. Phase 1 startup, end-to-end health, and builds 
 - Backend four bootstrap unit tests passed after selecting Mockito's subclass maker. The full Maven verify still failed resolving a Maven plugin dependency through the read-only cache and unavailable DNS.
 
 The remaining phases have not met their definition of done. The exact Google Form questions and approved PSE logo are required for the requested final product.
+
+## Original question discovery
+
+The connected Drive contains two screenshots of the original Material Request Google Form. They confirm the wording and required state of six questions. The two dropdowns are closed in the screenshots, leaving their options unknown. A `V2` migration now adds columns for the answer fields that are not supplied by the account or the materials picker. The remaining question options are requested from the user.

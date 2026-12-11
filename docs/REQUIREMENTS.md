@@ -33,3 +33,18 @@ The interface is in English with Khmer text support. Store UTC timestamps and di
 - Dependency versions use the verified stable Spring Boot 4.1 line, a matching Tailwind 4 release pair, and React 19 as permitted by the selected Next.js peer ranges. The development runtime follows Vitest's supported Node range.
 
 The local font files are sourced from the installed Inter font in the workspace and the system's Noto Sans Khmer font. They are self-hosted through `next/font/local` to keep the build independent of Google Fonts network access.
+
+## Original form evidence found in connected Drive
+
+The two screenshots in the connected `03 - Material Request Screenshots` folder show these fields in order.
+
+| Order | Exact wording visible | Type | Required | Handling |
+| --- | --- | --- | --- | --- |
+| 1 | `Requestor's name` | Short text | Yes | Read-only account name per PD-2. |
+| 2 | `You are:` | Dropdown | Yes | `you_are`; exact options still needed. |
+| 2.1 | `If you are a student, Please write your class.` | Short text | No | `student_class`; retained as instructed. |
+| 3 | `Your section (SoB or FS, or Any department)` | Dropdown | Yes | `section`; exact options still needed. |
+| 4 | `Material Request; you can write in Khmer Language or in English.` | Short text | Yes | Replaced by the multi-material picker per the specification. |
+| 5 | `Other remarks; if you have.` | Short text | No | `other_remarks`. |
+
+The screenshots show closed dropdowns, so their choices cannot yet be verified. Source files are `Material Request - 01.png` and `Material Request - 02.png` in the connected Drive folder. The original form link is `https://forms.gle/8XaMKQrieQfewLkh8`, found in `02 - SoB All Requesting Forms.pdf`. The browser tool could not open it. Requester email is supplied by the signed-in account and is not a question in the screenshots.

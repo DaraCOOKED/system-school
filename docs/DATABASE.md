@@ -14,3 +14,5 @@ MySQL 8.x, InnoDB and utf8mb4. Database sessions and ORM timestamps use UTC. The
 `V1` creates the shared schema. Dev-only `V1.1` inserts three zero-stock demo materials. After Flyway runs, the admin bootstrap creates the only administrator from environment credentials. The dev seeder adds initial stock and movements together, and creates sample teachers with BCrypt hashes when configured. A zero initial amount requires no movement because stock did not change.
 
 Keep applied migrations intact. Use `V2` and later for shared changes. Original form columns are pending the exact stakeholder questions. Test and production load no development fixture migrations.
+
+`V2` adds `you_are`, `student_class`, `section`, and `other_remarks` to `material_requests`. The fields remain nullable for records created before the original question schema is finalized. The requester name uses the account relation, and the materials question uses the item relation.
