@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(public status: number, public code: string, message: string, public fields?: Record<string, string>) {
     super(message);
   }
 }
@@ -15,7 +15,7 @@ export async function http<T>(path: string, init: RequestInit = {}): Promise<T> 
   const response = await fetch(`/api${path}`, { ...init, method, headers, credentials: "same-origin" });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, problem.code ?? "HTTP_ERROR", problem.detail ?? "The request failed.");
+    throw new ApiError(response.status, problem.code ?? "HTTP_ERROR", problem.detail ?? "The request failed.", problem.errors);
   }
   if (response.status === 204) return undefined as T;
   const body = await response.text();

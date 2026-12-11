@@ -19,18 +19,17 @@ class RequestRepository {
         return jdbc.queryForObject("SELECT id FROM users WHERE email = ? AND active = TRUE", Long.class, email);
     }
 
-    long insert(long requesterId, RequestInput input) {
+    long insert(long requesterId, RequestInput input, String department) {
         var keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement statement = connection.prepareStatement("""
-                    INSERT INTO material_requests (requester_id, you_are, student_class, section, other_remarks)
-                    VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO material_requests (requester_id, you_are, section, other_remarks)
+                    VALUES (?, ?, ?, ?)
                     """, Statement.RETURN_GENERATED_KEYS);
             statement.setLong(1, requesterId);
-            statement.setString(2, input.youAre().strip());
-            statement.setString(3, input.studentClass());
-            statement.setString(4, input.section().strip());
-            statement.setString(5, input.otherRemarks());
+            statement.setString(2, input.position().strip());
+            statement.setString(3, department);
+            statement.setString(4, input.otherRemarks());
             return statement;
         }, keys);
         return keys.getKey().longValue();
@@ -80,11 +79,12 @@ class RequestRepository {
                 """, material.id(), -item.quantity(), material.stock(), after, item.id(), adminId);
     }
 
-    void decide(long requestId, long adminId, String status, String reason, Instant at) {
+    void decide(long requestId, long adminId, String status, String reason, Instant pickupAt, Instant at) {
         jdbc.update("""
                 UPDATE material_requests SET status = ?, rejection_reason = ?, decided_by = ?,
-                    decided_at = ?, version = version + 1 WHERE id = ?
-                """, status, reason, adminId, java.sql.Timestamp.from(at), requestId);
+                    decided_at = ?, pickup_at = ?, version = version + 1 WHERE id = ?
+                """, status, reason, adminId, java.sql.Timestamp.from(at),
+                pickupAt == null ? null : java.sql.Timestamp.from(pickupAt), requestId);
         String email = jdbc.queryForObject("""
                 SELECT u.email FROM material_requests r JOIN users u ON u.id = r.requester_id
                 WHERE r.id = ?
@@ -108,7 +108,7 @@ class RequestRepository {
 
     java.util.Map<String, Object> detail(long id) {
         var headers = jdbc.queryForList("""
-                SELECT r.id, r.status, r.you_are, r.student_class, r.section, r.other_remarks,
+                SELECT r.id, r.status, r.you_are, r.student_class, r.section, r.other_remarks, r.pickup_at,
                        r.rejection_reason, r.created_at, r.decided_at, u.full_name AS requester_name,
                        u.email AS requester_email
                 FROM material_requests r JOIN users u ON u.id = r.requester_id WHERE r.id = ?

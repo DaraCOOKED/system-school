@@ -29,7 +29,7 @@ class NotificationService {
     public void process(long requestId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT n.id, n.status, n.recipient_email, r.status AS decision,
-                       r.rejection_reason, u.full_name
+                       r.rejection_reason, r.pickup_at, u.full_name
                 FROM email_notifications n
                 JOIN material_requests r ON r.id = n.request_id
                 JOIN users u ON u.id = r.requester_id
@@ -49,9 +49,13 @@ class NotificationService {
                 SELECT material_name, unit, quantity FROM material_request_items
                 WHERE request_id = ? ORDER BY material_id
                 """, requestId);
-        log.info("LOG mail to {}: material request {} was {}. Requester: {}. Items: {}. Reason: {}",
+        String pickup = notice.get("pickup_at") instanceof java.sql.Timestamp time
+                ? time.toInstant().atZone(java.time.ZoneId.of("Asia/Phnom_Penh"))
+                        .format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy 'at' h:mm a"))
+                : null;
+        log.info("LOG mail to {}: material request {} was {}. Requester: {}. Pickup: {} (Asia/Phnom_Penh). Items: {}. Reason: {}",
                 notice.get("recipient_email"), requestId, notice.get("decision"),
-                notice.get("full_name"), items, notice.get("rejection_reason"));
+                notice.get("full_name"), pickup, items, notice.get("rejection_reason"));
         jdbc.update("""
                 UPDATE email_notifications SET status = 'SENT', attempt_count = attempt_count + 1,
                     last_error = NULL, sent_at = UTC_TIMESTAMP(6) WHERE id = ?

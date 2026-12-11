@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+if [ -z "${JAVA_HOME:-}" ] && [ -x /usr/lib/jvm/java-21-openjdk-amd64/bin/java ]; then
+  JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+  export JAVA_HOME
+  PATH="$JAVA_HOME/bin:$PATH"
+  export PATH
+fi
+
+exec mvn "$@"

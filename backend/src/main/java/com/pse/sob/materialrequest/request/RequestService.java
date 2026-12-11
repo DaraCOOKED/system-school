@@ -2,6 +2,7 @@ package com.pse.sob.materialrequest.request;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ class RequestService {
 
     @Transactional
     Created submit(RequestInput input, String email) {
+        String section = departmentName(input);
         var ids = new HashSet<Long>();
         for (var item : input.items()) {
             if (!ids.add(item.materialId()) || item.quantity() == null || item.quantity() < 1) {
@@ -47,15 +49,26 @@ class RequestService {
             }
             materials.put(item.materialId(), material);
         }
-        long id = requests.insert(requesterId, input);
+        long id = requests.insert(requesterId, input, section);
         for (var item : ordered) requests.insertItem(id, materials.get(item.materialId()), item.quantity());
         return new Created(id, reference(id, Instant.now()));
     }
 
+    private String departmentName(RequestInput input) {
+        if (input.department().equals("School of Business (SoB)")) return input.department();
+        if (input.department().equals("Foundation Studies (FS)")) return input.department();
+        if (input.department().equals("Other") && input.otherDepartment() != null
+                && !input.otherDepartment().isBlank()) return input.otherDepartment().strip();
+        throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Choose a department and specify it when Other is selected.");
+    }
+
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    void approve(long id, String adminEmail) {
+    void approve(long id, String adminEmail, LocalDateTime scheduledPickup) {
         var request = pending(id);
+        if (scheduledPickup == null || !scheduledPickup.atZone(PHNOM_PENH).toInstant().isAfter(Instant.now())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Pickup time must be in the future.");
+        }
         long adminId = requests.requesterId(adminEmail);
         var items = requests.items(request.id());
         var materials = new java.util.LinkedHashMap<Long, RequestRepository.MaterialRow>();
@@ -67,7 +80,7 @@ class RequestService {
             materials.put(item.materialId(), material);
         }
         for (var item : items) requests.deduct(materials.get(item.materialId()), item, adminId);
-        requests.decide(id, adminId, "APPROVED", null, Instant.now());
+        requests.decide(id, adminId, "APPROVED", null, scheduledPickup.atZone(PHNOM_PENH).toInstant(), Instant.now());
         events.publishEvent(new DecisionEvent(id));
     }
 
@@ -79,7 +92,7 @@ class RequestService {
         if (trimmed.length() < 5 || trimmed.length() > 500) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Rejection reason must be 5 to 500 characters.");
         }
-        requests.decide(id, requests.requesterId(adminEmail), "REJECTED", trimmed, Instant.now());
+        requests.decide(id, requests.requesterId(adminEmail), "REJECTED", trimmed, null, Instant.now());
         events.publishEvent(new DecisionEvent(id));
     }
 

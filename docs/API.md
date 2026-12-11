@@ -13,8 +13,8 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `GET /api/materials` | Teacher or admin | Active materials with units and stock. |
 | `POST /api/material-requests` | Teacher or admin | Original answers and items with material ID and quantity. Returns the new ID and derived reference. |
 | `GET /api/admin/material-requests` | Admin | Newest-first list filtered by status, page and size. Search is not implemented. |
-| `GET /api/admin/material-requests/{id}` | Admin | Request, answers, requester, items with current stock, decision and email status. |
-| `POST /api/admin/material-requests/{id}/approve` | Admin | Commits approval and inventory deduction together. |
+| `GET /api/admin/material-requests/{id}` | Admin | Request, answers, requester, items with current stock, decision, scheduled pickup time and email status. |
+| `POST /api/admin/material-requests/{id}/approve` | Admin | Takes `{ pickupAt }` as a local date-time in Asia/Phnom_Penh. Requires a future pickup time and commits the schedule, approval, inventory deduction and notification together. |
 | `POST /api/admin/material-requests/{id}/reject` | Admin | Takes `{ reason }` and commits rejection. |
 | `POST /api/admin/material-requests/{id}/resend-email` | Admin | Retries a failed email or a pending email older than two minutes. |
 | `GET /api/admin/materials` | Admin | Paged inventory entries. |

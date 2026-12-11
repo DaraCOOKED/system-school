@@ -67,3 +67,9 @@ The stakeholder clarified that the dropdown choices are not available yet and as
 - The TanStack Query, React Hook Form, Zod, shadcn/ui, Spring Boot Mail and Thymeleaf packages are unavailable in the local caches and package registry access remains blocked. The current UI and log mail path use the available dependencies. This is a stack deviation, not the requested final architecture.
 - `mvn -B -o test` passed: 8 tests, 0 failed, 1 MySQL integration test skipped. Three service tests cover already-decided, insufficient-stock and rejection-reason branches. `mvn -B -o verify` compiled and ran tests, then failed in `maven-jar-plugin` because its artifacts cannot be downloaded in offline mode. `npm run test` passed 2 tests. `npx tsc --noEmit` passed. `npm run build` failed because Turbopack could not bind a process port in the sandbox. These checks do not cover request and stock concurrency.
 - MySQL connectivity, backend startup, frontend-to-backend login and a complete request flow have not been verified in this restricted workspace.
+
+## Approval pickup scheduling update (11 December 2026)
+
+- Admin approval now requires a future pickup date and time in Asia/Phnom Penh. The schedule is saved with the request, displayed in request details, and included in the decision notification log.
+- Added Flyway migration V3 and a backend validation test. API, requirement, and user flow docs describe the schedule.
+- SMTP delivery is still not configured in this build. In `MAIL_MODE=LOG`, the notification including pickup time is recorded in the application log and marked SENT; this does not send a real email.

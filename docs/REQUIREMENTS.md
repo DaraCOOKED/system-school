@@ -9,7 +9,7 @@ The client is PSE Institute's School of Business. Teacher NAY Sreyroth is the so
 | CR-1–3 | Separate requester and admin sides. The homepage contains the PSE branding, a title and description, four request cards, and an Admin icon. Only Material Request is active. Its page preserves the original Google Form questions. |
 | CR-4–6 | Authorized teachers and the administrator submit multiple distinct inventory materials with separate, validated quantities. Stock is fetched live. |
 | CR-7–9 | Statuses are Pending, Approved, and Rejected. Only the administrator decides, with a reason required for rejection. The Admin icon opens a separate admin sign-in page. |
-| CR-10–12 | Email the requester on a decision and include the rejection reason where applicable. Deduct stock only on approval. Use PSE blue and white branding with the logo. |
+| CR-10–12 | Notify the requester on a decision, include the rejection reason where applicable, and include the scheduled pickup date and time on approval. Deduct stock only on approval. Use PSE blue and white branding with the logo. |
 | CR-13 | Suppliers, purchasing, payments, multi-level approval, delegation, other request systems, requester registration, WebSockets, and editing or cancelling requests are outside this project. |
 
 The interface is in English with Khmer text support. Store UTC timestamps and display them in Asia/Phnom Penh. Support desktop and mobile layouts, visible focus, and WCAG AA contrast for text.
@@ -34,7 +34,7 @@ The admin Dashboard is a service landing page. Material Overview has its own rou
 
 - The exact original Material Request form questions were not supplied. The portal phase will mark the missing questions on the form and retain the requester and materials blocks. Add one column per confirmed additional question in a new migration. If the original form has a student class question, keep its exact form behind a single configuration until the stakeholder confirms a change.
 - A PSE School of Business logo PNG was located in a local temporary asset directory and placed at `frontend/public/brand/pse-logo.png`. Confirm that it is the team-approved final asset before release.
-- Use generic approval wording until the stakeholder supplies pickup instructions. The email contact line is configurable and the production sender and reply details are open.
+- The administrator supplies a future pickup date and time in Asia/Phnom Penh when approving a request. Include that schedule in the approval notification. The production sender and reply details are open.
 - The first boot of an empty database requires configured admin credentials. Development demo teachers are created only when a demo password is provided.
 - Dependency versions use the verified stable Spring Boot 4.1 line, a matching Tailwind 4 release pair, and React 19 as permitted by the selected Next.js peer ranges. The development runtime follows Vitest's supported Node range.
 
@@ -58,3 +58,8 @@ The screenshots show closed dropdowns, so their choices cannot yet be verified. 
 ## Temporary choice handling
 
 The stakeholder has not yet supplied the original options for the required `You are:` and `Your section (SoB or FS, or Any department)` dropdowns. As authorized on 11 December 2026, these answers will temporarily be free text with required, length-limited validation. Replace them with the exact options and server allowlists when supplied. This is a temporary deviation from the original option-preservation requirement.
+
+
+## Updated material request form (11 December 2026)
+
+The requester card shows the authenticated account name and email as a non-editable profile. Requester identity comes from the server session and is never accepted in the submission payload. Work Information contains a required `Position / Subject taught` text field, plus a required department choice of `School of Business (SoB)`, `Foundation Studies (FS)`, or `Other`. Selecting Other requires a department name, which is stored as the request's department. The student class question is removed from new submissions. The legacy nullable `student_class` database column remains for existing records and requires no migration.

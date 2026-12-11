@@ -39,6 +39,9 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .panel { border: 1px solid var(--border); background: white; border-radius: 1rem; box-shadow: 0 5px 22px rgb(2 74 108 / .045); }
 .panel-pad { padding: clamp(1.15rem, 2vw, 1.75rem); }
 .field { display: block; width: 100%; min-height: 2.75rem; padding: .6rem .8rem; border: 1px solid #b9cdd8; border-radius: .65rem; background: white; color: var(--text); }
+.field-icon-left { padding-left: 2.75rem; }
+.field-icon-right { padding-right: 2.75rem; }
+.field:-webkit-autofill { padding-left: 2.75rem; padding-right: 2.75rem; }
 .field:focus { border-color: var(--brand-700); outline: 2px solid #75cdd1; outline-offset: 1px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .65rem 1.1rem; border-radius: .65rem; font-weight: 650; text-align: center; }
 .btn-primary { background: var(--brand-700); color: white; }

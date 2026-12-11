@@ -2,6 +2,8 @@ package com.pse.sob.materialrequest.request;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDateTime;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +25,7 @@ class RequestController {
     }
 
     record Rejection(@NotBlank String reason) {}
+    record Approval(@NotNull LocalDateTime pickupAt) {}
 
     @GetMapping("/admin/material-requests")
     java.util.List<java.util.Map<String, Object>> list(
@@ -47,8 +50,8 @@ class RequestController {
     }
 
     @PostMapping("/admin/material-requests/{id}/approve")
-    void approve(@PathVariable long id, Authentication authentication) {
-        service.approve(id, authentication.getName());
+    void approve(@PathVariable long id, @Valid @RequestBody Approval input, Authentication authentication) {
+        service.approve(id, authentication.getName(), input.pickupAt());
     }
 
     @PostMapping("/admin/material-requests/{id}/reject")

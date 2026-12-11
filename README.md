@@ -38,7 +38,7 @@ Development accounts assume the database and backend run on the same machine. Ad
 
    ```bash
    cd backend
-   mvn -Dspring-boot.run.profiles=dev spring-boot:run
+   ./mvnw spring-boot:run
    ```
 
 4. In a second terminal, start Next.js.
