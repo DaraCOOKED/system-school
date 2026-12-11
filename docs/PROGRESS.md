@@ -73,3 +73,8 @@ The stakeholder clarified that the dropdown choices are not available yet and as
 - Admin approval now requires a future pickup date and time in Asia/Phnom Penh. The schedule is saved with the request, displayed in request details, and included in the decision notification log.
 - Added Flyway migration V3 and a backend validation test. API, requirement, and user flow docs describe the schedule.
 - SMTP delivery is still not configured in this build. In `MAIL_MODE=LOG`, the notification including pickup time is recorded in the application log and marked SENT; this does not send a real email.
+
+## Approval modal validation fix
+
+- Root cause: the browser parsed the `datetime-local` value in its own timezone while the backend interpreted the same value in Asia/Phnom_Penh. This could disable confirmation for a valid future pickup on devices in timezones ahead of Phnom Penh.
+- The modal now validates against the Phnom Penh instant and shows a specific message when approval is unavailable. Inventory and server authorization remain unchanged.
