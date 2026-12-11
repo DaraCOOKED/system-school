@@ -2,7 +2,7 @@
 
 Team Carrot-6 · PSE Innovation Challenge 2026–27
 
-The School of Business portal will let authorized teachers request materials from live inventory and let the administrator decide requests and manage stock. The current implementation contains the backend foundation and a public portal shell. The homepage shows four services and the Material Request page shows the requester and materials sections. Sign-in, submitting requests, inventory, decisions, notifications and the original form questions are still pending. See [progress](docs/PROGRESS.md) for verification status and open items.
+The School of Business portal lets authorized teachers request materials from inventory and lets the administrator review requests, manage stock and manage teacher accounts. The code now includes the main screens and REST handlers. A live run against MySQL and SMTP delivery are still unverified. See [progress](docs/PROGRESS.md) for the current limits.
 
 ## Prerequisites
 
@@ -51,7 +51,15 @@ Development accounts assume the database and backend run on the same machine. Ad
 
 5. Open `http://localhost:3000`. Check `http://localhost:8080/api/health` and then `http://localhost:3000/api/health`. Both should return HTTP 200 with `{"status":"UP"}` when the backend and database are reachable.
 
-The dev teacher emails are `teacher.one@example.test` and `teacher.two@example.test`. They share the development password set in `DEV_SEED_PASSWORD`. Changing seed variables does not rotate existing passwords. Sign-in is planned for Phase 5.
+The dev teacher emails are `teacher.one@example.test` and `teacher.two@example.test`. They share the development password set in `DEV_SEED_PASSWORD`. Start the backend with the `dev` profile before signing in. Changing seed variables does not rotate existing passwords. The admin signs in at `/admin/login` with the `ADMIN_EMAIL` and `ADMIN_INITIAL_PASSWORD` used when the admin account was first created. The administrator can create and reset teacher accounts from the Teachers page.
+
+If sign-in says "Invalid credentials", first check that `/api/health` works through the frontend proxy, then inspect the account rows without displaying password hashes:
+
+```sql
+SELECT email, role, active, failed_login_attempts, locked_until FROM pse_material_request.users;
+```
+
+The admin bootstrap and dev seed do not replace an existing account's password. Five failed attempts lock an account for 15 minutes. Use the exact email already stored in the table. If it needs changing, use the application's account management for teachers. The single admin account currently has no reset screen.
 
 The `prod` profile reads database and bootstrap credentials from the environment. The bootstrap runs only while the schema has no administrator. On first production startup, use the authorized administrator's account information. Use HTTPS and keep the Spring service behind the frontend proxy.
 
@@ -61,8 +69,8 @@ In `backend/`, run `mvn verify`. For the MySQL startup test, set `RUN_MYSQL_TEST
 
 In `frontend/`, run `npm run test` and then `npm run build`. See [progress](docs/PROGRESS.md) for command results from this workspace.
 
-## Email setup planned for Phase 9
+## Email setup status
 
-- Development and tests default to `MAIL_MODE=LOG`. Keep sending in log mode for normal development.
-- To inspect mail in Mailtrap Email Sandbox, set `MAIL_MODE=SMTP`, `MAIL_HOST=sandbox.smtp.mailtrap.io`, `MAIL_PORT=2525`, `MAIL_STARTTLS=true`, `MAIL_SSL=false` and enter the sandbox credentials. The sandbox captures mail.
-- After explicit approval for real sending, production uses `MAIL_MODE=SMTP`, `MAIL_HOST=smtp.resend.com`, `MAIL_USERNAME=resend` and a Resend API key in `MAIL_PASSWORD`. Use port 587 with STARTTLS or 465 with SSL. Set `MAIL_FROM_ADDRESS` to a verified sender domain and optionally set `MAIL_REPLY_TO`.
+- Development and tests default to `MAIL_MODE=LOG`. Approval and rejection write a notification row, then the after-commit listener logs the decision and marks the row sent.
+- SMTP delivery is not implemented in the current build. `MAIL_MODE=SMTP` marks notification attempts failed. Do not use this build for real email delivery.
+- The startup guard refuses the Resend SMTP host outside the `prod` profile and checks sender and password settings for production SMTP. These checks do not make SMTP functional.

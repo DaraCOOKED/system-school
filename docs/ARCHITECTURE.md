@@ -4,8 +4,8 @@ The browser serves the Next.js App Router UI and calls same-origin `/api/...`. T
 
 Spring Boot owns authentication, authorization, inventory, requests and notifications. Group backend code by feature, with record DTOs at the boundary, services for transactions and business rules, and repositories for database access. Use JPA for application persistence and Flyway for schema changes. The two startup runners use parameterized Spring JDBC for bootstrap data.
 
-The backend currently permits `GET /api/health` and denies every other route. The session, CSRF and role flows will be wired in Phase 5. The frontend will use TanStack Query hooks and a single HTTP wrapper for API calls, CSRF headers and typed problem responses.
+The backend permits health and sign-in calls publicly. Its session authentication and route rules protect every admin endpoint. CSRF tokens are issued by `GET /api/auth/csrf` and sent by the frontend HTTP wrapper on mutations. The current frontend uses that wrapper directly. TanStack Query is still unavailable from the restricted package registry.
 
-A future decision transaction will lock the request and materials, write the outcome, inventory movements and notification, then commit. The after-commit listener will send the notification through the configured log or SMTP mode and store its own result.
+The decision transaction locks the request and materials, writes the outcome, inventory movements and notification, then commits. The after-commit listener processes log-mode notifications in a separate transaction. SMTP mode currently records a failed notification because its mail dependency and delivery code are not yet present.
 
 The dev profile loads dev fixtures and supports local HTTP cookies. Production and test load the shared Flyway locations and use secure cookie defaults. The test profile targets its own MySQL schema.

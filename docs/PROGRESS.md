@@ -49,3 +49,13 @@ The connected Drive contains two screenshots of the original Material Request Go
 A PSE Institute School of Business logo PNG was found in a local temporary asset directory and copied to the expected frontend brand path. Its provenance as the team's approved final asset has not been verified.
 
 The stakeholder clarified that the dropdown choices are not available yet and asked to continue. The two choices are temporarily free-text fields, with the deviation recorded in REQUIREMENTS.md. The request flow remains unfinished because authentication, inventory, decisions and email still need implementation and their selected dependencies are unavailable through the restricted package registries in this workspace.
+
+## Continued implementation after phase stops were waived
+
+- Added session sign-in, CSRF cookie handling, account lockout, role rules, active-material lookup, request submission, approval and rejection handlers, inventory management, dashboard summary, teacher account management, and the matching frontend screens.
+- Approval locks the request and material rows, checks stock, writes deductions and movements, and inserts a notification in one transaction. Rejection records a reason and notification without changing stock. An after-commit listener processes `MAIL_MODE=LOG` notifications. Admin resend handles failed and old pending rows.
+- The original dropdown choices remain unknown. `You are:` and `Your section` remain required free-text fields temporarily. This does not reproduce the original options.
+- SMTP through Spring Boot Mail, Mailtrap and Resend is not implemented. SMTP mode records FAILED. The startup guard blocks the Resend host outside production. Real email has not been sent.
+- The TanStack Query, React Hook Form, Zod, shadcn/ui, Spring Boot Mail and Thymeleaf packages are unavailable in the local caches and package registry access remains blocked. The current UI and log mail path use the available dependencies. This is a stack deviation, not the requested final architecture.
+- `mvn -B -o test` passed: 8 tests, 0 failed, 1 MySQL integration test skipped. Three service tests cover already-decided, insufficient-stock and rejection-reason branches. `mvn -B -o verify` compiled and ran tests, then failed in `maven-jar-plugin` because its artifacts cannot be downloaded in offline mode. `npm run test` passed 2 tests. `npx tsc --noEmit` passed. `npm run build` failed because Turbopack could not bind a process port in the sandbox. These checks do not cover request and stock concurrency.
+- MySQL connectivity, backend startup, frontend-to-backend login and a complete request flow have not been verified in this restricted workspace.

@@ -1,0 +1,135 @@
+package com.pse.sob.materialrequest.request;
+
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class RequestRepository {
+    private final JdbcTemplate jdbc;
+
+    RequestRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    long requesterId(String email) {
+        return jdbc.queryForObject("SELECT id FROM users WHERE email = ? AND active = TRUE", Long.class, email);
+    }
+
+    long insert(long requesterId, RequestInput input) {
+        var keys = new GeneratedKeyHolder();
+        jdbc.update(connection -> {
+            PreparedStatement statement = connection.prepareStatement("""
+                    INSERT INTO material_requests (requester_id, you_are, student_class, section, other_remarks)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, Statement.RETURN_GENERATED_KEYS);
+            statement.setLong(1, requesterId);
+            statement.setString(2, input.youAre().strip());
+            statement.setString(3, input.studentClass());
+            statement.setString(4, input.section().strip());
+            statement.setString(5, input.otherRemarks());
+            return statement;
+        }, keys);
+        return keys.getKey().longValue();
+    }
+
+    MaterialRow lockMaterial(long id) {
+        var rows = jdbc.query("""
+                SELECT id, name, unit, stock_quantity, active FROM materials WHERE id = ? FOR UPDATE
+                """, (row, index) -> new MaterialRow(row.getLong("id"), row.getString("name"),
+                row.getString("unit"), row.getInt("stock_quantity"), row.getBoolean("active")), id);
+        return rows.stream().findFirst().orElseThrow(() ->
+                new com.pse.sob.materialrequest.common.BusinessException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "NOT_FOUND", "Material not found."));
+    }
+
+    void insertItem(long requestId, MaterialRow material, int quantity) {
+        jdbc.update("""
+                INSERT INTO material_request_items (request_id, material_id, quantity, material_name, unit)
+                VALUES (?, ?, ?, ?, ?)
+                """, requestId, material.id(), quantity, material.name(), material.unit());
+    }
+
+    Optional<RequestRow> lockRequest(long id) {
+        var rows = jdbc.query("""
+                SELECT id, requester_id, status FROM material_requests WHERE id = ? FOR UPDATE
+                """, (row, index) -> new RequestRow(row.getLong("id"), row.getLong("requester_id"),
+                row.getString("status")), id);
+        return rows.stream().findFirst();
+    }
+
+    List<ItemRow> items(long requestId) {
+        return jdbc.query("""
+                SELECT id, material_id, quantity FROM material_request_items
+                WHERE request_id = ? ORDER BY material_id
+                """, (row, index) -> new ItemRow(row.getLong("id"), row.getLong("material_id"),
+                row.getInt("quantity")), requestId);
+    }
+
+    void deduct(MaterialRow material, ItemRow item, long adminId) {
+        int after = material.stock() - item.quantity();
+        jdbc.update("UPDATE materials SET stock_quantity = ?, version = version + 1 WHERE id = ?",
+                after, material.id());
+        jdbc.update("""
+                INSERT INTO stock_movements (material_id, movement_type, quantity_change,
+                    quantity_before, quantity_after, request_item_id, performed_by)
+                VALUES (?, 'REQUEST_APPROVED', ?, ?, ?, ?, ?)
+                """, material.id(), -item.quantity(), material.stock(), after, item.id(), adminId);
+    }
+
+    void decide(long requestId, long adminId, String status, String reason, Instant at) {
+        jdbc.update("""
+                UPDATE material_requests SET status = ?, rejection_reason = ?, decided_by = ?,
+                    decided_at = ?, version = version + 1 WHERE id = ?
+                """, status, reason, adminId, java.sql.Timestamp.from(at), requestId);
+        String email = jdbc.queryForObject("""
+                SELECT u.email FROM material_requests r JOIN users u ON u.id = r.requester_id
+                WHERE r.id = ?
+                """, String.class, requestId);
+        jdbc.update("""
+                INSERT INTO email_notifications (request_id, notification_type, recipient_email, status)
+                VALUES (?, ?, ?, 'PENDING')
+                """, requestId, status, email);
+    }
+
+    List<java.util.Map<String, Object>> list(String status, int page, int size) {
+        String where = status == null ? "" : " WHERE r.status = ?";
+        String sql = """
+                SELECT r.id, r.status, r.created_at, u.full_name AS requester_name,
+                       (SELECT COUNT(*) FROM material_request_items i WHERE i.request_id = r.id) AS item_count
+                FROM material_requests r JOIN users u ON u.id = r.requester_id
+                """ + where + " ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?";
+        return status == null ? jdbc.queryForList(sql, size, page * size)
+                : jdbc.queryForList(sql, status, size, page * size);
+    }
+
+    java.util.Map<String, Object> detail(long id) {
+        var headers = jdbc.queryForList("""
+                SELECT r.id, r.status, r.you_are, r.student_class, r.section, r.other_remarks,
+                       r.rejection_reason, r.created_at, r.decided_at, u.full_name AS requester_name,
+                       u.email AS requester_email
+                FROM material_requests r JOIN users u ON u.id = r.requester_id WHERE r.id = ?
+                """, id);
+        var header = headers.stream().findFirst().orElseThrow(() ->
+                new com.pse.sob.materialrequest.common.BusinessException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "NOT_FOUND", "Request not found."));
+        var result = new java.util.LinkedHashMap<String, Object>(header);
+        result.put("items", jdbc.queryForList("""
+                SELECT i.id, i.material_id, i.material_name, i.unit, i.quantity,
+                       m.stock_quantity AS current_stock FROM material_request_items i
+                JOIN materials m ON m.id = i.material_id WHERE i.request_id = ? ORDER BY i.material_id
+                """, id));
+        result.put("email", jdbc.queryForList("""
+                SELECT status, attempt_count, last_error, sent_at FROM email_notifications
+                WHERE request_id = ? ORDER BY id DESC LIMIT 1
+                """, id));
+        return result;
+    }
+
+    record MaterialRow(long id, String name, String unit, int stock, boolean active) {}
+    record RequestRow(long id, long requesterId, String status) {}
+    record ItemRow(long id, long materialId, int quantity) {}
+}
