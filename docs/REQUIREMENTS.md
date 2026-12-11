@@ -27,7 +27,7 @@ The interface is in English with Khmer text support. Store UTC timestamps and di
 ## Assumptions and open questions
 
 - The exact original Material Request form questions were not supplied. The portal phase will mark the missing questions on the form and retain the requester and materials blocks. Add one column per confirmed additional question in a new migration. If the original form has a student class question, keep its exact form behind a single configuration until the stakeholder confirms a change.
-- The approved PSE logo PNG has not been supplied at `frontend/public/brand/pse-logo.png`. Use the supplied fallback blue tokens until the approved asset can be sampled.
+- A PSE School of Business logo PNG was located in a local temporary asset directory and placed at `frontend/public/brand/pse-logo.png`. Confirm that it is the team-approved final asset before release.
 - Use generic approval wording until the stakeholder supplies pickup instructions. The email contact line is configurable and the production sender and reply details are open.
 - The first boot of an empty database requires configured admin credentials. Development demo teachers are created only when a demo password is provided.
 - Dependency versions use the verified stable Spring Boot 4.1 line, a matching Tailwind 4 release pair, and React 19 as permitted by the selected Next.js peer ranges. The development runtime follows Vitest's supported Node range.

@@ -9,8 +9,8 @@
 
 ## Blockers and open questions
 
-- Exact original Google Form questions are missing. The form and question-specific migrations depend on the stakeholder's original wording, order, options, and required rules.
-- Approved PSE logo PNG is missing from the asset path. Logo-based brand color sampling is pending.
+- Original question wording, order and required rules were recovered from two connected Drive screenshots. The exact choices for both required dropdowns are still missing.
+- A PSE School of Business logo was found locally and placed at the asset path. Its approval and logo-based color sampling remain pending.
 - Package registry DNS and database sockets are restricted in this workspace. The npm install could not generate a lockfile.
 
 ## Verification
