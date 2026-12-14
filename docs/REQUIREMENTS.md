@@ -77,3 +77,15 @@ Each decision has a separate immutable-on-first-send payload and UUID provider i
 ## Email configuration clarification (14 December 2026)
 
 - `EMAIL_MODE=RESEND` is the preferred local and production setting. `MAIL_MODE` remains accepted for older deployments. When both appear, an explicit `EMAIL_MODE=RESEND` overrides an obsolete `MAIL_MODE=LOG`; other conflicting non-LOG values fail startup. A configured API key must never leave the backend in LOG mode. Test mode continues to send only to `RESEND_TEST_EMAIL` while retaining the requester's stored email.
+
+## Gmail SMTP selection
+
+- Gmail SMTP is selected with `EMAIL_MODE=SMTP`; the sender is `dara.somnang.dev@gmail.com`. Development sends require `EMAIL_TEST_MODE=true` and an explicitly supplied designated teacher address in `SMTP_TEST_EMAIL`. With test mode false under `prod`, send to each notification's stored requester email. Keep Resend selectable for later use.
+
+## SMTP direct recipients
+
+- `EMAIL_TEST_MODE=false` in SMTP mode sends to the saved requester email regardless of the Spring profile. The sender remains the configured Gmail account. Test mode still requires an explicit test recipient and redirects only while enabled.
+
+## Branded notification content
+
+- All three decision subjects omit the request ID, which remains in the body. The shared layout includes the frontend PSE logo embedded by CID for SMTP, PSE blue/white styling, status colors, and the fixed School of Business Administration footer. Approval pickup date/time are formatted in Asia/Phnom_Penh from the persisted UTC instant; missing pickup data must never render as null.

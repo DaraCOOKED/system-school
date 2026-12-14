@@ -2,8 +2,7 @@ package com.pse.sob.materialrequest.notification;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -26,14 +25,16 @@ class NotificationService {
     private final JdbcTemplate jdbc;
     private final EmailSettings settings;
     private final ResendEmailClient sender;
+    private final GmailSmtpClient smtp;
     private final ObjectMapper json;
     private final TransactionTemplate transaction;
 
-    NotificationService(JdbcTemplate jdbc, EmailSettings settings, ResendEmailClient sender,
+    NotificationService(JdbcTemplate jdbc, EmailSettings settings, ResendEmailClient sender, GmailSmtpClient smtp,
             ObjectMapper json, PlatformTransactionManager manager) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.sender = sender;
+        this.smtp = smtp;
         this.json = json;
         transaction = new TransactionTemplate(manager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -50,7 +51,13 @@ class NotificationService {
                     || !payload.path("subject").asText().startsWith("[TEST] "))) {
                 throw new IllegalStateException("Stored recipient does not match current test configuration.");
             }
-            String providerId = sender.send(claim.payload(), claim.key());
+            if (settings.mode.equals("SMTP") && !settings.testMode
+                    && (!payload.path("to").get(0).asText().equals(claim.recipient())
+                    || !payload.path("from").asText().equals(settings.from))) {
+                throw new IllegalStateException("Stored SMTP payload does not match the requester and sender.");
+            }
+            String providerId = settings.mode.equals("SMTP") ? smtp.send(claim.payload())
+                    : sender.send(claim.payload(), claim.key());
             transaction.executeWithoutResult(ignored -> jdbc.update("""
                     UPDATE email_notifications SET status = 'SENT', provider_message_id = ?,
                         last_error = NULL, sent_at = UTC_TIMESTAMP(6) WHERE id = ? AND status = 'SENDING'
@@ -67,6 +74,12 @@ class NotificationService {
     }
 
     static String safeError(RuntimeException failure) {
+        if (failure instanceof org.springframework.mail.MailAuthenticationException) {
+            return "Gmail rejected SMTP authentication. Check MAIL_USERNAME and the App Password.";
+        }
+        if (failure instanceof org.springframework.mail.MailException) {
+            return "Gmail SMTP did not confirm acceptance. Check connectivity and the sender account before retrying.";
+        }
         if (failure instanceof RestClientResponseException response) {
             return switch (response.getStatusCode().value()) {
                 case 401 -> "Resend rejected the API key (401). Check the backend key and retry.";
@@ -96,7 +109,7 @@ class NotificationService {
         if (notice.get("first_attempt_at") instanceof Timestamp first
                 && first.toInstant().isBefore(Instant.now().minus(23, ChronoUnit.HOURS))) {
             jdbc.update("UPDATE email_notifications SET status = 'FAILED', last_error = ? WHERE id = ?",
-                    "Retry window expired. Reconcile this notification with Resend before any further sending.", id);
+                    "Retry window expired. Check whether this email was already accepted before any further sending.", id);
             return null;
         }
         if (settings.mode.equals("LOG")) {
@@ -116,23 +129,34 @@ class NotificationService {
                 template = NotificationTemplate.delayed(requestId, (String) notice.get("full_name"), items,
                         (String) notice.get("delay_reason"), expected);
             } else {
-                String pickup = notice.get("pickup_at") instanceof Timestamp time
-                        ? time.toInstant().atZone(ZoneId.of("Asia/Phnom_Penh"))
-                            .format(DateTimeFormatter.ofPattern("d MMMM yyyy 'at' h:mm a", java.util.Locale.ENGLISH)) : null;
+                Instant pickup = pickupInstant(notice.get("pickup_at"));
+                if (type.equals("APPROVED") && pickup == null) {
+                    jdbc.update("UPDATE email_notifications SET status = 'FAILED', last_error = ? WHERE id = ?",
+                            "Pickup date and time are missing; email was not sent.", id);
+                    return null;
+                }
                 template = NotificationTemplate.decided(requestId, (String) notice.get("full_name"), items, type,
                         (String) notice.get("rejection_reason"), pickup, (String) notice.get("approval_instructions"));
             }
             payload = json.writeValueAsString(Map.of("from", settings.from,
                     "to", List.of(settings.testMode ? settings.testRecipient : (String) notice.get("recipient_email")),
                     "subject", (settings.testMode ? "[TEST] " : "") + template.subject(),
-                    "html", template.html(), "text", template.body()));
+                    "html", settings.mode.equals("SMTP") ? template.html() : template.htmlWithoutInlineLogo(),
+                    "text", template.body()));
         }
         jdbc.update("""
                 UPDATE email_notifications SET status = 'SENDING', provider_payload = ?,
                     attempt_count = attempt_count + 1, first_attempt_at = COALESCE(first_attempt_at, UTC_TIMESTAMP(6)),
                     last_error = NULL WHERE id = ?
                 """, payload, id);
-        return new Claim(id, (String) notice.get("idempotency_key"), payload);
+        return new Claim(id, (String) notice.get("idempotency_key"), payload,
+                (String) notice.get("recipient_email"));
+    }
+
+    static Instant pickupInstant(Object value) {
+        if (value instanceof Timestamp timestamp) return timestamp.toInstant();
+        if (value instanceof LocalDateTime local) return local.toInstant(java.time.ZoneOffset.UTC);
+        return null;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -144,5 +168,5 @@ class NotificationService {
         process(requestId, (String) rows.getFirst().get("notification_type"));
     }
 
-    private record Claim(long id, String key, String payload) {}
+    private record Claim(long id, String key, String payload, String recipient) {}
 }
