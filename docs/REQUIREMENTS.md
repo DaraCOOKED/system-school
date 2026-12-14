@@ -67,3 +67,9 @@ The requester card shows the authenticated account name and email as a non-edita
 ## Stakeholder workflow update
 
 Teachers and staff can request positive whole quantities even above stock, including zero-stock materials. Requester APIs and pages expose only material identity and unit, never inventory figures. Admins see stock and shortages. Requests can move from Pending to Approved, Delayed or Rejected, and from Delayed to Approved or Rejected. Approved and Rejected are final. A delay requires an administrator reason, may include an expected availability date, does not affect stock, and is notified after commit. Approval still requires future pickup scheduling and sufficient stock under row locks. Partial fulfillment and automatic approval after restocking are excluded.
+
+## Resend workflow update (14 December 2026)
+
+The latest task authorizes Resend REST delivery in development exclusively to the configured test recipient, superseding the earlier blanket development-mail restriction. Requester submissions continue to accept positive quantities above stock, superseding the old AGENTS stock-on-submit wording. Delay availability is now required (today or later in Phnom Penh), superseding the earlier optional date. Approval instructions are optional, at most 2000 characters. Approval pickup must be future Phnom Penh local date/time. LOG sends nothing and must not claim provider acceptance.
+
+Each decision has a separate immutable-on-first-send payload and UUID provider idempotency key. Because Resend's protection lasts 24 hours, retries stop conservatively after 23 hours pending manual reconciliation. No delivery confirmation is claimed without a webhook. The exposed API key must be replaced; no credential is committed. No approved public logo URL is known; branded text is used in email.

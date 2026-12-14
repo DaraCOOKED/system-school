@@ -14,3 +14,5 @@
 | 10 | Full verification, mobile and clean-clone checks, Postman collection and doc sync | Required test matrix and both builds |
 
 After each phase, run backend `mvn verify` and frontend `npm run test` and `npm run build`, update the docs, commit, and report. Await the user's continuation unless a phase range has already been authorized.
+
+The 14 December 2026 complete-workflow request authorizes the phase 7/9 decision and Resend integration plus phase 10 verification together, without intermediate phase stops. This is an extension of the existing implementation, not a restart of earlier phases. See EMAIL_SETUP.md and PROGRESS.md.

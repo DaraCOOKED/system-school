@@ -63,9 +63,18 @@ class RequestService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     void approve(long id, String adminEmail, LocalDateTime scheduledPickup) {
+        approve(id, adminEmail, scheduledPickup, null);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    void approve(long id, String adminEmail, LocalDateTime scheduledPickup, String instructions) {
         var request = actionable(id);
         if (scheduledPickup == null || !scheduledPickup.atZone(PHNOM_PENH).toInstant().isAfter(Instant.now())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Pickup time must be in the future.");
+        }
+        if (instructions != null && instructions.length() > 2000) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Instructions must be at most 2000 characters.");
         }
         long adminId = requests.requesterId(adminEmail);
         var items = requests.items(request.id());
@@ -79,6 +88,7 @@ class RequestService {
         }
         for (var item : items) requests.deduct(materials.get(item.materialId()), item, adminId);
         requests.decide(id, adminId, "APPROVED", null, scheduledPickup.atZone(PHNOM_PENH).toInstant(), Instant.now());
+        requests.instructions(id, instructions == null ? null : instructions.strip());
         events.publishEvent(new DecisionEvent(id, "APPROVED"));
     }
 
@@ -106,8 +116,8 @@ class RequestService {
         if (trimmed.length() < 5 || trimmed.length() > 500) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Delay reason must be 5 to 500 characters.");
         }
-        if (expectedAvailability != null && expectedAvailability.isBefore(LocalDate.now(PHNOM_PENH))) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Expected availability must not be in the past.");
+        if (expectedAvailability == null || expectedAvailability.isBefore(LocalDate.now(PHNOM_PENH))) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Expected availability is required and must not be in the past.");
         }
         requests.delay(id, requests.requesterId(adminEmail), trimmed, expectedAvailability, Instant.now());
         events.publishEvent(new DecisionEvent(id, "DELAYED"));

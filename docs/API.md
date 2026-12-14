@@ -14,10 +14,10 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `POST /api/material-requests` | Teacher or admin | Original answers and items with material ID and positive quantity. Submission does not require available stock. Returns the new ID and derived reference. |
 | `GET /api/admin/material-requests` | Admin | Newest-first list filtered by status, page and size. Search is not implemented. |
 | `GET /api/admin/material-requests/{id}` | Admin | Request, answers, requester, decision, delay reason and date, items with current stock and shortage, scheduled pickup time and notification status. |
-| `POST /api/admin/material-requests/{id}/approve` | Admin | Takes `{ pickupAt }` as a local date-time in Asia/Phnom_Penh. Requires a future pickup time and accepts Pending or Delayed, rechecks stock, and commits the schedule, approval, inventory deduction and notification together. |
-| `POST /api/admin/material-requests/{id}/delay` | Admin | Takes `{ reason, expectedAvailability? }`. Changes Pending to Delayed without touching stock and queues a notification. |
+| `POST /api/admin/material-requests/{id}/approve` | Admin | Takes `{ pickupAt, instructions? }` as a local date-time in Asia/Phnom_Penh. Requires a future pickup time and accepts Pending or Delayed, rechecks stock, and commits the schedule, approval, inventory deduction and notification together. |
+| `POST /api/admin/material-requests/{id}/delay` | Admin | Takes `{ reason, expectedAvailability }`. Changes Pending to Delayed without touching stock and queues a notification. |
 | `POST /api/admin/material-requests/{id}/reject` | Admin | Takes `{ reason }` and rejects Pending or Delayed without touching stock. |
-| `POST /api/admin/material-requests/{id}/resend-email` | Admin | Retries a failed email or a pending email older than two minutes. |
+| `POST /api/admin/material-requests/{id}/notifications/{notificationId}/retry` | Admin | Retries the selected notification without changing the decision; Sending claims younger than two minutes and Sent records are skipped. Expired provider idempotency windows are blocked. |
 | `GET /api/admin/materials` | Admin | Paged inventory entries. |
 | `POST /api/admin/materials` | Admin | Creates a material from name, unit, threshold and initial stock. |
 | `PUT /api/admin/materials/{id}` | Admin | Updates name, unit, threshold and active status. |
@@ -30,3 +30,5 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `GET /api/admin/dashboard/summary` | Admin | Counts by request status and low-stock count. |
 
 Handled business and validation errors use `application/problem+json` with a machine-readable `code`. Bean Validation errors carry an `errors` field map. Stock conflicts currently include only a message, not structured shortages. Approved and rejected requests return 409 on further decisions. Delayed requests can later be approved or rejected. A second delay returns 409. Authentication and authorization failures return 401 and 403 respectively. Mutation calls require the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie.
+
+`GET /api/admin/material-requests/email-settings` exposes mode, test mode and the test recipient to admins only, never credentials. Details include the full notification history with IDs, provider IDs, attempts, safe failures and timestamps. Availability dates are required and cannot be in the past. Instructions are optional, trimmed and limited to 2000 characters.

@@ -27,8 +27,8 @@ class RequestController {
     }
 
     record Rejection(@NotBlank String reason) {}
-    record Approval(@NotNull LocalDateTime pickupAt) {}
-    record Delay(@NotBlank @Size(min = 5, max = 500) String reason, LocalDate expectedAvailability) {}
+    record Approval(@NotNull LocalDateTime pickupAt, @Size(max = 2000) String instructions) {}
+    record Delay(@NotBlank @Size(min = 5, max = 500) String reason, @NotNull LocalDate expectedAvailability) {}
 
     @GetMapping("/admin/material-requests")
     java.util.List<java.util.Map<String, Object>> list(
@@ -54,7 +54,7 @@ class RequestController {
 
     @PostMapping("/admin/material-requests/{id}/approve")
     void approve(@PathVariable long id, @Valid @RequestBody Approval input, Authentication authentication) {
-        service.approve(id, authentication.getName(), input.pickupAt());
+        service.approve(id, authentication.getName(), input.pickupAt(), input.instructions());
     }
 
     @PostMapping("/admin/material-requests/{id}/delay")

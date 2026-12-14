@@ -1,5 +1,6 @@
 package com.pse.sob.materialrequest.notification;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -8,110 +9,124 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.ObjectMapper;
 import com.pse.sob.materialrequest.common.BusinessException;
 
 @Service
 class NotificationService {
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
     private final JdbcTemplate jdbc;
-    private final String mode;
-    private final String from;
-    private final ObjectProvider<JavaMailSender> sender;
+    private final EmailSettings settings;
+    private final ResendEmailClient sender;
+    private final ObjectMapper json;
+    private final TransactionTemplate transaction;
 
-    NotificationService(JdbcTemplate jdbc, @Value("${MAIL_MODE:LOG}") String mode,
-            @Value("${MAIL_FROM_ADDRESS:}") String from, ObjectProvider<JavaMailSender> sender) {
+    NotificationService(JdbcTemplate jdbc, EmailSettings settings, ResendEmailClient sender,
+            ObjectMapper json, PlatformTransactionManager manager) {
         this.jdbc = jdbc;
-        this.mode = mode;
-        this.from = from;
+        this.settings = settings;
         this.sender = sender;
+        this.json = json;
+        transaction = new TransactionTemplate(manager);
+        transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void process(long requestId, String notificationType) {
+    // Claim and commit SENDING before contacting the provider. No inventory transaction is held open.
+    public void process(long requestId, String type) {
+        Claim claim = transaction.execute(ignored -> claim(requestId, type));
+        if (claim == null) return;
+        try {
+            var payload = json.readTree(claim.payload());
+            if (settings.testMode && (!payload.path("to").get(0).asText().equals(settings.testRecipient)
+                    || !payload.path("from").asText().equals(settings.from)
+                    || !payload.path("subject").asText().startsWith("[TEST] "))) {
+                throw new IllegalStateException("Stored recipient does not match current test configuration.");
+            }
+            String providerId = sender.send(claim.payload(), claim.key());
+            transaction.executeWithoutResult(ignored -> jdbc.update("""
+                    UPDATE email_notifications SET status = 'SENT', provider_message_id = ?,
+                        last_error = NULL, sent_at = UTC_TIMESTAMP(6) WHERE id = ? AND status = 'SENDING'
+                    """, providerId, claim.id()));
+        } catch (RuntimeException failure) {
+            // Provider response bodies can contain personal data. Never persist or log them or credentials.
+            transaction.executeWithoutResult(ignored -> jdbc.update("""
+                    UPDATE email_notifications SET status = 'FAILED', last_error = ? WHERE id = ? AND status = 'SENDING'
+                    """, "Email was not confirmed by Resend. Check configuration and retry within 24 hours; the decision remains saved.", claim.id()));
+            log.warn("Notification {} was not confirmed ({})", claim.id(), failure.getClass().getSimpleName());
+        }
+    }
+
+    private Claim claim(long requestId, String type) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT n.id, n.status, n.notification_type, n.recipient_email,
-                       r.rejection_reason, r.delay_reason, r.expected_availability,
-                       r.pickup_at, u.full_name
-                FROM email_notifications n
-                JOIN material_requests r ON r.id = n.request_id
+                SELECT n.*, r.rejection_reason, r.delay_reason, r.expected_availability,
+                       r.pickup_at, r.approval_instructions, u.full_name
+                FROM email_notifications n JOIN material_requests r ON r.id = n.request_id
                 JOIN users u ON u.id = r.requester_id
                 WHERE n.request_id = ? AND n.notification_type = ? FOR UPDATE
-                """, requestId, notificationType);
-        if (rows.isEmpty() || "SENT".equals(rows.getFirst().get("status"))) return;
+                """, requestId, type);
+        if (rows.isEmpty()) return null;
         var notice = rows.getFirst();
         long id = ((Number) notice.get("id")).longValue();
-        var items = jdbc.queryForList("""
-                SELECT material_name, unit, quantity FROM material_request_items
-                WHERE request_id = ? ORDER BY material_id
-                """, requestId).stream().map(item -> new NotificationTemplate.Item(
-                (String) item.get("material_name"), (String) item.get("unit"),
-                ((Number) item.get("quantity")).intValue())).toList();
-        NotificationTemplate template;
-        if ("DELAYED".equals(notice.get("notification_type"))) {
-            var expected = notice.get("expected_availability") instanceof java.sql.Date date
-                    ? date.toLocalDate() : null;
-            template = NotificationTemplate.delayed(requestId, (String) notice.get("full_name"),
-                    items, (String) notice.get("delay_reason"), expected);
-        } else {
-            String pickup = notice.get("pickup_at") instanceof java.sql.Timestamp time
-                    ? time.toInstant().atZone(ZoneId.of("Asia/Phnom_Penh"))
-                            .format(DateTimeFormatter.ofPattern("d MMM yyyy 'at' h:mm a")) : null;
-            template = NotificationTemplate.decided(requestId, (String) notice.get("full_name"),
-                    items, (String) notice.get("notification_type"),
-                    (String) notice.get("rejection_reason"), pickup);
+        if ("SENT".equals(notice.get("status"))) return null;
+        if ("SENDING".equals(notice.get("status")) && ((Timestamp) notice.get("updated_at")).toInstant()
+                .isAfter(Instant.now().minus(2, ChronoUnit.MINUTES))) return null;
+        if (notice.get("first_attempt_at") instanceof Timestamp first
+                && first.toInstant().isBefore(Instant.now().minus(23, ChronoUnit.HOURS))) {
+            jdbc.update("UPDATE email_notifications SET status = 'FAILED', last_error = ? WHERE id = ?",
+                    "Retry window expired. Reconcile this notification with Resend before any further sending.", id);
+            return null;
         }
-        if ("LOG".equalsIgnoreCase(mode)) {
-            log.info("LOG mail to {}. Subject: {}. Body: {}",
-                    notice.get("recipient_email"), template.subject(), template.body());
-        } else {
-            try {
-                JavaMailSender mailSender = sender.getIfAvailable();
-                if (mailSender == null) throw new IllegalStateException("SMTP sender is unavailable");
-                var message = new SimpleMailMessage();
-                message.setFrom(from);
-                message.setTo((String) notice.get("recipient_email"));
-                message.setSubject(template.subject());
-                message.setText(template.body());
-                mailSender.send(message);
-            } catch (MailException | IllegalStateException failure) {
-                jdbc.update("""
-                        UPDATE email_notifications SET status = 'FAILED', attempt_count = attempt_count + 1,
-                            last_error = ? WHERE id = ?
-                        """, "Delivery failed; review SMTP configuration and retry.", id);
-                log.warn("Notification {} delivery failed: {}", id, failure.getClass().getSimpleName());
-                return;
+        if (settings.mode.equals("LOG")) {
+            log.info("Notification {} prepared in LOG mode; no email sent.", id);
+            return null;
+        }
+        String payload = (String) notice.get("provider_payload");
+        if (payload == null) {
+            var items = jdbc.queryForList("""
+                    SELECT material_name, unit, quantity FROM material_request_items
+                    WHERE request_id = ? ORDER BY material_id
+                    """, requestId).stream().map(i -> new NotificationTemplate.Item((String) i.get("material_name"),
+                    (String) i.get("unit"), ((Number) i.get("quantity")).intValue())).toList();
+            NotificationTemplate template;
+            if (type.equals("DELAYED")) {
+                var expected = notice.get("expected_availability") instanceof java.sql.Date date ? date.toLocalDate() : null;
+                template = NotificationTemplate.delayed(requestId, (String) notice.get("full_name"), items,
+                        (String) notice.get("delay_reason"), expected);
+            } else {
+                String pickup = notice.get("pickup_at") instanceof Timestamp time
+                        ? time.toInstant().atZone(ZoneId.of("Asia/Phnom_Penh"))
+                            .format(DateTimeFormatter.ofPattern("d MMMM yyyy 'at' h:mm a", java.util.Locale.ENGLISH)) : null;
+                template = NotificationTemplate.decided(requestId, (String) notice.get("full_name"), items, type,
+                        (String) notice.get("rejection_reason"), pickup, (String) notice.get("approval_instructions"));
             }
+            payload = json.writeValueAsString(Map.of("from", settings.from,
+                    "to", List.of(settings.testMode ? settings.testRecipient : (String) notice.get("recipient_email")),
+                    "subject", (settings.testMode ? "[TEST] " : "") + template.subject(),
+                    "html", template.html(), "text", template.body()));
         }
         jdbc.update("""
-                UPDATE email_notifications SET status = 'SENT', attempt_count = attempt_count + 1,
-                    last_error = NULL, sent_at = UTC_TIMESTAMP(6) WHERE id = ?
-                """, id);
+                UPDATE email_notifications SET status = 'SENDING', provider_payload = ?,
+                    attempt_count = attempt_count + 1, first_attempt_at = COALESCE(first_attempt_at, UTC_TIMESTAMP(6)),
+                    last_error = NULL WHERE id = ?
+                """, payload, id);
+        return new Claim(id, (String) notice.get("idempotency_key"), payload);
     }
 
-    @Transactional
-    void resend(long requestId) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public void resend(long requestId, long notificationId) {
         var rows = jdbc.queryForList("""
-                SELECT id, status, created_at, notification_type FROM email_notifications
-                WHERE request_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE
-                """, requestId);
+                SELECT notification_type FROM email_notifications WHERE request_id = ? AND id = ?
+                """, requestId, notificationId);
         if (rows.isEmpty()) throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Notification not found.");
-        var notice = rows.getFirst();
-        String status = (String) notice.get("status");
-        Instant created = ((java.sql.Timestamp) notice.get("created_at")).toInstant();
-        if (!"FAILED".equals(status) && !("PENDING".equals(status)
-                && created.isBefore(Instant.now().minus(2, ChronoUnit.MINUTES)))) {
-            throw new BusinessException(HttpStatus.CONFLICT, "EMAIL_NOT_READY", "Notification cannot be resent yet.");
-        }
-        process(requestId, (String) notice.get("notification_type"));
+        process(requestId, (String) rows.getFirst().get("notification_type"));
     }
+
+    private record Claim(long id, String key, String payload) {}
 }

@@ -24,13 +24,14 @@ class RequestRepository {
         var keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement statement = connection.prepareStatement("""
-                    INSERT INTO material_requests (requester_id, you_are, section, other_remarks)
-                    VALUES (?, ?, ?, ?)
+                    INSERT INTO material_requests (requester_id, you_are, section, other_remarks, requester_email)
+                    VALUES (?, ?, ?, ?, (SELECT email FROM users WHERE id = ?))
                     """, Statement.RETURN_GENERATED_KEYS);
             statement.setLong(1, requesterId);
             statement.setString(2, input.position().strip());
             statement.setString(3, department);
             statement.setString(4, input.otherRemarks());
+            statement.setLong(5, requesterId);
             return statement;
         }, keys);
         return keys.getKey().longValue();
@@ -87,13 +88,17 @@ class RequestRepository {
                 """, status, reason, adminId, java.sql.Timestamp.from(at),
                 pickupAt == null ? null : java.sql.Timestamp.from(pickupAt), requestId);
         String email = jdbc.queryForObject("""
-                SELECT u.email FROM material_requests r JOIN users u ON u.id = r.requester_id
+                SELECT r.requester_email FROM material_requests r
                 WHERE r.id = ?
                 """, String.class, requestId);
         jdbc.update("""
                 INSERT INTO email_notifications (request_id, notification_type, recipient_email, status)
                 VALUES (?, ?, ?, 'PENDING')
                 """, requestId, status, email);
+    }
+
+    void instructions(long id, String instructions) {
+        jdbc.update("UPDATE material_requests SET approval_instructions = ? WHERE id = ?", instructions, id);
     }
 
     void delay(long requestId, long adminId, String reason, LocalDate expectedAvailability, Instant at) {
@@ -104,7 +109,7 @@ class RequestRepository {
                 """, reason, expectedAvailability == null ? null : java.sql.Date.valueOf(expectedAvailability),
                 adminId, java.sql.Timestamp.from(at), requestId);
         String email = jdbc.queryForObject("""
-                SELECT u.email FROM material_requests r JOIN users u ON u.id = r.requester_id
+                SELECT r.requester_email FROM material_requests r
                 WHERE r.id = ?
                 """, String.class, requestId);
         jdbc.update("""
@@ -126,10 +131,10 @@ class RequestRepository {
 
     java.util.Map<String, Object> detail(long id) {
         var headers = jdbc.queryForList("""
-                SELECT r.id, r.status, r.you_are, r.student_class, r.section, r.other_remarks, r.pickup_at,
+                SELECT r.id, r.status, r.you_are, r.student_class, r.section, r.other_remarks, r.pickup_at, r.approval_instructions,
                        r.rejection_reason, r.delay_reason, r.expected_availability, r.delayed_at,
                        du.full_name AS delayed_by_name, r.created_at, r.decided_at, u.full_name AS requester_name,
-                       u.email AS requester_email
+                       r.requester_email
                 FROM material_requests r JOIN users u ON u.id = r.requester_id
                 LEFT JOIN users du ON du.id = r.delayed_by WHERE r.id = ?
                 """, id);
@@ -144,8 +149,8 @@ class RequestRepository {
                 JOIN materials m ON m.id = i.material_id WHERE i.request_id = ? ORDER BY i.material_id
                 """, id));
         result.put("email", jdbc.queryForList("""
-                SELECT status, attempt_count, last_error, sent_at FROM email_notifications
-                WHERE request_id = ? ORDER BY id DESC LIMIT 1
+                SELECT id, notification_type, status, attempt_count, last_error, sent_at, provider_message_id, created_at, updated_at FROM email_notifications
+                WHERE request_id = ? ORDER BY id DESC
                 """, id));
         return result;
     }

@@ -133,6 +133,26 @@ class RequestServiceTest {
     }
 
     @Test
+    void delayRequiresExpectedDateAndCannotBeRepeated() {
+        when(repository.lockRequest(7)).thenReturn(Optional.of(new RequestRepository.RequestRow(7, 2, "PENDING")));
+        assertThatThrownBy(() -> service.delay(7, "admin@example.test", "Waiting for stock", null))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("required");
+        when(repository.lockRequest(7)).thenReturn(Optional.of(new RequestRepository.RequestRow(7, 2, "DELAYED")));
+        assertThatThrownBy(() -> service.delay(7, "admin@example.test", "Waiting for stock", LocalDate.now().plusDays(1)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Only pending");
+        verify(repository, never()).delay(anyLong(), anyLong(), anyString(), any(), any());
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void approvalSavesTrimmedInstructions() {
+        when(repository.lockRequest(7)).thenReturn(Optional.of(new RequestRepository.RequestRow(7, 2, "PENDING")));
+        when(repository.items(7)).thenReturn(List.of());
+        service.approve(7, "admin@example.test", LocalDateTime.now().plusDays(1), "  Use side door  ");
+        verify(repository).instructions(7, "Use side door");
+    }
+
+    @Test
     void rejectionRequiresReasonBeforeDecision() {
         when(repository.lockRequest(7)).thenReturn(Optional.of(new RequestRepository.RequestRow(7, 2, "PENDING")));
 

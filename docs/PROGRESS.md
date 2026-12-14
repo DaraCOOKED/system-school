@@ -87,3 +87,30 @@ The stakeholder clarified that the dropdown choices are not available yet and as
 - Live MySQL workflow testing needs a configured test schema.
 
 Verification for this update: `./mvnw verify` passed the backend unit suite, including submission above stock, zero stock, delayed decisions, privacy DTO and mail failure. `npm run test` and `npm run build` passed. A live MySQL migration and request flow could not run because test database credentials were unavailable; local MySQL rejected the current account. No real email was sent.
+
+## Resend REST and administrative workflow (14 December 2026)
+
+- Completed the requested phase 7/9 workflow update and phase 10 verification on `feat/material-request`; preserved the existing pages and dependencies. Added backend-only Resend REST delivery with 5-second connect/15-second read timeouts, forced test routing, professional escaped HTML/plain-text decision templates and secure configuration examples. No actual API key was written into source or configured automatically.
+- V5 retains records, backfills requester email snapshots and adds approval instructions plus notification provider IDs, immutable first-send payloads, UUID idempotency keys and first-attempt timestamps. Prior migrations remain unchanged.
+- Approval/delay/rejection modals now show summaries, required fields, optional approval instructions, native keyboard/focus behavior, loading states and duplicate-click protection. Delay dates are required estimates. Admin details show test mode, the full notification history, provider acceptance/failure and independent per-notification retries. Legacy SENT records without provider IDs are explicitly unconfirmed.
+- Notification Sending claims commit before network access. Failure preserves decisions and stock; retries reuse payload/key and never repeat the decision. Stale claims can be recovered after two minutes; retries beyond 23 hours require provider reconciliation because Resend retains keys for 24 hours. LOG sends nothing and no longer falsely reports provider acceptance.
+
+Verification:
+
+| Check | Actual result |
+| --- | --- |
+| Tooling | Java 21.0.13.1 selected through existing mvnw; Maven 3.9.12; Node 22.22.0; npm 11.11.1; MySQL 8.4.13. System default Java is 25. |
+| Backend `mvn verify` via `./mvnw` | Passed. Full isolated-MySQL run: 29 tests, zero failures/errors/skips; packaged Spring Boot jar. |
+| Migrations | Flyway V1–V5 applied successfully on a fresh isolated temporary MySQL test schema. Existing user database was not modified. |
+| Live transactional workflow | Passed submission above stock, required delay data, failed approval rollback, delay-to-approval, email snapshot and separate notifications; competing approvals produced one deduction, movement and notification; rejection preserved stock. |
+| Mocked notification tests | Passed Resend URL/auth/body/idempotency headers, forced test recipient, stored provider ID, failure preservation, frozen retry payload, sent/in-flight suppression, expired key guard, HTML escaping, multiple materials and Khmer text. Method-security test denies teacher decisions. |
+| Frontend `npm run test` | Passed, 4 existing tests. |
+| Frontend `npm run build` | Passed with webpack including TypeScript and all 13 routes, outside sandbox. Initial sandbox build failed parsing restricted TypeScript subprocess output. |
+| Git/config | `git diff --check` passed; `.env` remains ignored. No new dependencies or secrets committed. |
+
+Environment blockers and remaining checks:
+
+- The configured local `material_test` account is rejected by the existing MySQL server. Isolated MySQL verification succeeded instead; its server was shut down afterward. The first sandbox initializer stalled and was stopped before the successful isolated run. Repair the local test account credentials to run against the usual schema.
+- No real Resend email was sent. Replace the exposed key, configure root `.env` per EMAIL_SETUP.md, and test delivery only to the configured permitted test recipient. Mobile/desktop inbox rendering and browser interaction checks remain manual and were not claimed as passed.
+- No delivery webhook, automatic recovery scheduler or reconciliation UI was added. Provider acceptance is not delivery confirmation. Pending/interrupted sends require the admin retry control after a crash.
+- No approved public email-logo URL was available; emails use a branded text header. Production needs a verified official sender and backend environment settings, without application rewrites.

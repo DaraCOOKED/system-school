@@ -2,7 +2,7 @@
 
 Team Carrot-6 · PSE Innovation Challenge 2026–27
 
-The School of Business portal lets authorized teachers request materials from inventory and lets the administrator review requests, manage stock and manage teacher accounts. The code now includes the main screens and REST handlers. A live run against MySQL and SMTP delivery are still unverified. See [progress](docs/PROGRESS.md) for the current limits.
+The School of Business portal lets authorized teachers request materials from inventory and lets the administrator review requests, manage stock and manage teacher accounts. The code now includes the main screens and REST handlers. Resend REST notifications and administrative decision dialogs are implemented; see the email guide for configuration and verification limits. See [progress](docs/PROGRESS.md) for the current limits.
 
 ## Prerequisites
 
@@ -69,8 +69,6 @@ In `backend/`, run `mvn verify`. For the MySQL startup test, set `RUN_MYSQL_TEST
 
 In `frontend/`, run `npm run test` and then `npm run build`. See [progress](docs/PROGRESS.md) for command results from this workspace.
 
-## Email setup status
+## Email setup
 
-- Development and tests default to `MAIL_MODE=LOG`. Approval, delay and rejection write a notification row, then the after-commit listener logs the subject and body and marks the row sent. LOG mode sends no email.
-- Production can use `MAIL_MODE=SMTP` with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM_ADDRESS`. SMTP is blocked outside the prod profile to protect school staff during development. Failed delivery marks the notification FAILED without changing the request; the admin can retry it. Configure the real server and sender before production use.
-- The startup guard blocks all SMTP delivery outside the `prod` profile and requires host, sender, username and password in production. Live SMTP delivery has not been tested with school accounts.
+See [Resend setup and demonstration guide](docs/EMAIL_SETUP.md) for the exact backend `.env` location, safe test-recipient configuration, approval/delay/rejection steps, retry behavior and production handoff. Default `MAIL_MODE=LOG` sends nothing. Set `MAIL_MODE=RESEND` with a replacement API key and `EMAIL_TEST_MODE=true` for demonstration delivery. SMTP mode has been replaced by the Resend REST API.

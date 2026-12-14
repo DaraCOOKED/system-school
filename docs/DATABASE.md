@@ -18,3 +18,5 @@ Keep applied migrations intact. Use `V2` and later for shared changes. Original 
 `V2` adds `you_are`, `student_class`, `section`, and `other_remarks` to `material_requests`. The fields remain nullable for records created before the original question schema is finalized. The requester name uses the account relation, and the materials question uses the item relation.
 
 `V3` adds the UTC pickup time required on approval. `V4` expands both request and notification status enums with DELAYED, adds delay audit fields and an optional expected availability date, and replaces the decision consistency check without removing existing records. Delayed requests do not reserve or deduct stock.
+
+`V5` backfills a requester email snapshot on existing requests and requires it for new requests, adds approval instructions, and extends notifications with Sending status, provider ID, persisted payload, UUID idempotency key and first-attempt time. Existing decision fields and records are retained. A key is unique per notification, including separate delay and subsequent final-decision notifications.
