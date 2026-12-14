@@ -13,7 +13,7 @@ import static org.mockito.Mockito.*;
 
 class ResendEmailClientTest {
     @Test void usesResendRestContractAndStableIdempotencyHeader() {
-        var settings = new EmailSettings("RESEND", "test-key", "", "demo@example.test", true, mock(Environment.class));
+        var settings = new EmailSettings("RESEND", "", "test-key", "", "demo@example.test", true, mock(Environment.class));
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new ResendEmailClient(settings, builder);
@@ -27,9 +27,19 @@ class ResendEmailClientTest {
     }
 
     @Test void refusesLiveDevelopmentRecipientsAndMissingTestRecipient() {
-        assertThatThrownBy(() -> new EmailSettings("RESEND", "key", "School <admin@pse.test>", "", false, mock(Environment.class)))
+        assertThatThrownBy(() -> new EmailSettings("RESEND", "", "key", "School <admin@pse.test>", "", false, mock(Environment.class)))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new EmailSettings("RESEND", "key", "", "", true, mock(Environment.class)))
+        assertThatThrownBy(() -> new EmailSettings("RESEND", "", "key", "", "", true, mock(Environment.class)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test void explicitResendModeOverridesLegacyLogAndRequiresCredentials() {
+        assertThat(EmailSettings.resolveMode("RESEND", "LOG", "key")).isEqualTo("RESEND");
+        assertThatThrownBy(() -> new EmailSettings("RESEND", "LOG", "", "", "demo@example.test", true, mock(Environment.class)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> EmailSettings.resolveMode("", "", "key"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> EmailSettings.resolveMode("", "LOG", "key"))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

@@ -73,3 +73,7 @@ Teachers and staff can request positive whole quantities even above stock, inclu
 The latest task authorizes Resend REST delivery in development exclusively to the configured test recipient, superseding the earlier blanket development-mail restriction. Requester submissions continue to accept positive quantities above stock, superseding the old AGENTS stock-on-submit wording. Delay availability is now required (today or later in Phnom Penh), superseding the earlier optional date. Approval instructions are optional, at most 2000 characters. Approval pickup must be future Phnom Penh local date/time. LOG sends nothing and must not claim provider acceptance.
 
 Each decision has a separate immutable-on-first-send payload and UUID provider idempotency key. Because Resend's protection lasts 24 hours, retries stop conservatively after 23 hours pending manual reconciliation. No delivery confirmation is claimed without a webhook. The exposed API key must be replaced; no credential is committed. No approved public logo URL is known; branded text is used in email.
+
+## Email configuration clarification (14 December 2026)
+
+- `EMAIL_MODE=RESEND` is the preferred local and production setting. `MAIL_MODE` remains accepted for older deployments. When both appear, an explicit `EMAIL_MODE=RESEND` overrides an obsolete `MAIL_MODE=LOG`; other conflicting non-LOG values fail startup. A configured API key must never leave the backend in LOG mode. Test mode continues to send only to `RESEND_TEST_EMAIL` while retaining the requester's stored email.

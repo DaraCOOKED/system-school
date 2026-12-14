@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.*;
 class NotificationServiceTest {
     final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     final ResendEmailClient sender = mock(ResendEmailClient.class);
-    final EmailSettings settings = new EmailSettings("RESEND", "fake-test-key", "ignored@example.test",
+    final EmailSettings settings = new EmailSettings("RESEND", "", "fake-test-key", "ignored@example.test",
             "demo@example.test", true, mock(Environment.class));
     final NotificationService service = new NotificationService(jdbc, settings, sender,
             JsonMapper.builder().build(), mock(PlatformTransactionManager.class));

@@ -38,7 +38,7 @@ Development accounts assume the database and backend run on the same machine. Ad
 
    ```bash
    cd backend
-   ./mvnw spring-boot:run
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
    ```
 
 4. In a second terminal, start Next.js.
@@ -71,4 +71,4 @@ In `frontend/`, run `npm run test` and then `npm run build`. See [progress](docs
 
 ## Email setup
 
-See [Resend setup and demonstration guide](docs/EMAIL_SETUP.md) for the exact backend `.env` location, safe test-recipient configuration, approval/delay/rejection steps, retry behavior and production handoff. Default `MAIL_MODE=LOG` sends nothing. Set `MAIL_MODE=RESEND` with a replacement API key and `EMAIL_TEST_MODE=true` for demonstration delivery. SMTP mode has been replaced by the Resend REST API.
+See [Resend setup and demonstration guide](docs/EMAIL_SETUP.md) for the exact backend `.env` location, safe test-recipient configuration, approval/delay/rejection steps, retry behavior and production handoff. Set `EMAIL_MODE=RESEND` with a replacement API key and `EMAIL_TEST_MODE=true` for demonstration delivery. The root `.env` is imported only by the `dev` profile; Spring does not export its values into the terminal. SMTP mode has been replaced by the Resend REST API.

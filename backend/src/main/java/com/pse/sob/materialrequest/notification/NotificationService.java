@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.ObjectMapper;
 import com.pse.sob.materialrequest.common.BusinessException;
 
@@ -58,9 +59,24 @@ class NotificationService {
             // Provider response bodies can contain personal data. Never persist or log them or credentials.
             transaction.executeWithoutResult(ignored -> jdbc.update("""
                     UPDATE email_notifications SET status = 'FAILED', last_error = ? WHERE id = ? AND status = 'SENDING'
-                    """, "Email was not confirmed by Resend. Check configuration and retry within 24 hours; the decision remains saved.", claim.id()));
-            log.warn("Notification {} was not confirmed ({})", claim.id(), failure.getClass().getSimpleName());
+                    """, safeError(failure), claim.id()));
+            log.warn("Notification {} was not confirmed ({})", claim.id(),
+                    failure instanceof RestClientResponseException response ? "HTTP " + response.getStatusCode().value()
+                            : failure.getClass().getSimpleName());
         }
+    }
+
+    static String safeError(RuntimeException failure) {
+        if (failure instanceof RestClientResponseException response) {
+            return switch (response.getStatusCode().value()) {
+                case 401 -> "Resend rejected the API key (401). Check the backend key and retry.";
+                case 403 -> "Resend denied sending (403). Check the sender and permitted test recipient.";
+                case 422 -> "Resend rejected the email fields (422). Check sender and test recipient.";
+                case 429 -> "Resend rate limit reached (429). Retry later.";
+                default -> "Resend returned HTTP " + response.getStatusCode().value() + ". Check the Resend dashboard and retry.";
+            };
+        }
+        return "Email delivery could not be confirmed. Check backend connectivity and retry within 24 hours.";
     }
 
     private Claim claim(long requestId, String type) {

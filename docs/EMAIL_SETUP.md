@@ -9,14 +9,14 @@ Revoke the API key shared in the task and generate a replacement. Never paste ke
 Edit **the repository-root `.env`**, beside `.env.example` (absolute path `/home/daracracker/Documents/project/sob-request-system/.env`). Spring Boot's dev profile imports it when started from `backend/`. Preserve the existing database and account settings; add or update:
 
 ```dotenv
-MAIL_MODE=RESEND
+EMAIL_MODE=RESEND
 RESEND_API_KEY=replace-with-your-new-key
 RESEND_FROM_EMAIL=SoB Administration <onboarding@resend.dev>
 RESEND_TEST_EMAIL=dara.somnang.dev@gmail.com
 EMAIL_TEST_MODE=true
 ```
 
-Use unquoted values: this file is imported as Java properties by Spring, rather than shell dotenv. `.env` and other local environment files are already ignored by Git; `.env.example` contains placeholders only. Never add a `NEXT_PUBLIC_` credential. Restart the backend after changing settings. OS environment variables override the file. LOG is the safe default and sends nothing; it leaves notifications Not sent and does not claim provider acceptance.
+Use unquoted values: this file is imported as Java properties by Spring, rather than shell dotenv. `.env` and other local environment files are already ignored by Git; `.env.example` contains placeholders only. Never add a `NEXT_PUBLIC_` credential. Remove any obsolete `MAIL_MODE=LOG` line where possible; `EMAIL_MODE=RESEND` takes precedence over it. Restart the backend after changing settings. The root `.env` is imported only with the `dev` profile and is not exported to the shell. OS environment variables override the file. LOG is the safe default and sends nothing; it leaves notifications Not sent and does not claim provider acceptance.
 
 Test mode forces `SoB Administration <onboarding@resend.dev>` and routes every notification exclusively to `RESEND_TEST_EMAIL`, preserving the account email snapshot on the request and notification. Subjects begin `[TEST]`. Use an address permitted by your Resend account's sandbox restrictions (normally the account owner's address). No verified PSE domain is needed. The admin sees the mode and configured test recipient.
 
@@ -24,7 +24,7 @@ Test mode forces `SoB Administration <onboarding@resend.dev>` and routes every n
 
 ```bash
 cd backend
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 In a second terminal:
@@ -58,7 +58,7 @@ Resend retains keys for 24 hours. This application conservatively blocks retries
 
 ## Production handoff
 
-PSE IT must verify the official sender domain in Resend and configure its DNS records. Supply backend environment variables through the deployment secret manager: `MAIL_MODE=RESEND`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL=SoB Administration <official-address@verified-domain>`, and `EMAIL_TEST_MODE=false`. Run with the `prod` Spring profile and HTTPS. Live recipients are blocked outside prod. No frontend changes are needed. Reconcile outstanding test notifications before switching modes; their frozen payloads retain the original routing.
+PSE IT must verify the official sender domain in Resend and configure its DNS records. Supply backend environment variables through the deployment secret manager: `EMAIL_MODE=RESEND`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL=SoB Administration <official-address@verified-domain>`, and `EMAIL_TEST_MODE=false`. Run with the `prod` Spring profile and HTTPS. Live recipients are blocked outside prod. No frontend changes are needed. Reconcile outstanding test notifications before switching modes; their frozen payloads retain the original routing.
 
 Delivery webhooks, automatic retries and a reconciliation UI are outside this change. Old SENT records without a provider message ID are marked as unconfirmed legacy records in the UI.
 
