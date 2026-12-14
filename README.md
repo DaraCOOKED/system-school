@@ -2,7 +2,7 @@
 
 Team Carrot-6 · PSE Innovation Challenge 2026–27
 
-The School of Business portal lets authorized teachers request materials from inventory and lets the administrator review requests, manage stock and manage teacher accounts. The code now includes the main screens and REST handlers. Resend REST notifications and administrative decision dialogs are implemented; see the email guide for configuration and verification limits. See [progress](docs/PROGRESS.md) for the current limits.
+The School of Business portal lets authorized teachers request materials from inventory and lets the administrator review requests, manage stock and manage teacher accounts. Gmail SMTP sends decision notifications; Resend remains an optional provider. See [progress](docs/PROGRESS.md) for the current limits.
 
 ## Prerequisites
 
@@ -72,3 +72,11 @@ In `frontend/`, run `npm run test` and then `npm run build`. See [progress](docs
 ## Email setup
 
 See [Gmail SMTP setup](docs/SMTP_SETUP.md) for the current backend configuration, test recipient and retry steps. Gmail SMTP uses `EMAIL_MODE=SMTP`; [Resend setup](docs/EMAIL_SETUP.md) remains available as an optional provider. The root `.env` is imported only by the `dev` profile; Spring does not export its values into the terminal.
+
+The imported `.env` uses Java properties syntax. Write `MAIL_FROM_NAME=SoB Administration` without surrounding quotes; quotes become part of the value and cause SMTP startup validation to fail. Exported shell variables take precedence over `.env`, so clear stale `EMAIL_MODE` and `EMAIL_TEST_MODE` overrides as shown in the backend start command above.
+
+## Material images and upgrade safety
+
+The administrator can upload, replace and remove JPG, PNG or WebP material images from Inventory Management. Images are stored outside the source tree in `MATERIAL_UPLOAD_DIR` (default: `../uploads/materials` when starting from `backend/`). The database stores only generated filenames. Keep the upload directory on persistent storage and back it up together with the MySQL database; restoring one without the other can leave missing or unreferenced images. The directory is excluded from Git. The backend limits files to 5 MB and validates decoded image content. Teachers see the image and description but no stock balance in the material catalog API.
+
+The inventory upgrade is in progress. Before starting a backend against an existing database, back up that database and validate new Flyway migrations in a dedicated MySQL test schema. The current test-schema credentials in this workspace are rejected by MySQL, so the V6 migration has not yet been verified against MySQL or applied to the live schema. See [upgrade audit](docs/INVENTORY_UPGRADE_AUDIT.md) for the missing second catalog PDF and migration plan.

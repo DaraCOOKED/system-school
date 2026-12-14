@@ -30,10 +30,14 @@ class AdminMaterialController {
 
     record MaterialInput(@NotBlank @Size(max = 255) String name,
                          @NotBlank @Size(max = 100) String unit,
-                         @Min(0) int lowStockThreshold, @Min(0) int initialStock) {}
+                         @Min(0) int lowStockThreshold, @Min(0) int initialStock,
+                         String category, @Size(max = 40) String budgetCode,
+                         @Size(max = 500) String description) {}
     record MaterialEdit(@NotBlank @Size(max = 255) String name,
                         @NotBlank @Size(max = 100) String unit,
-                        @Min(0) int lowStockThreshold, boolean active) {}
+                        @Min(0) int lowStockThreshold, boolean active,
+                        String category, @Size(max = 40) String budgetCode,
+                        @Size(max = 500) String description) {}
     record Adjustment(@NotBlank String type, @NotNull Integer quantityChange, String reason) {}
 
     @GetMapping
@@ -41,7 +45,8 @@ class AdminMaterialController {
                                    @RequestParam(defaultValue = "20") int size) {
         if (page < 0 || size < 1 || size > 100) throw invalid("Invalid page or size.");
         return jdbc.queryForList("""
-                SELECT id, name, unit, stock_quantity, low_stock_threshold, active
+                SELECT id, name, category, budget_code, unit, description, image_filename,
+                       stock_quantity, low_stock_threshold, active
                 FROM materials ORDER BY name LIMIT ? OFFSET ?
                 """, size, page * size);
     }
@@ -49,10 +54,13 @@ class AdminMaterialController {
     @PostMapping
     @Transactional
     Map<String, Object> create(@Valid @RequestBody MaterialInput input, Authentication auth) {
+        checkCategory(input.category());
         jdbc.update("""
-                INSERT INTO materials (name, unit, stock_quantity, low_stock_threshold, active)
-                VALUES (?, ?, ?, ?, TRUE)
-                """, input.name().strip(), input.unit().strip(), input.initialStock(), input.lowStockThreshold());
+                INSERT INTO materials (name, category, budget_code, unit, description,
+                    stock_quantity, low_stock_threshold, active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)
+                """, input.name().strip(), input.category(), blankToNull(input.budgetCode()),
+                input.unit().strip(), blankToNull(input.description()), input.initialStock(), input.lowStockThreshold());
         long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         if (input.initialStock() > 0) {
             jdbc.update("""
@@ -67,10 +75,13 @@ class AdminMaterialController {
     @PutMapping("/{id}")
     @Transactional
     void edit(@PathVariable long id, @Valid @RequestBody MaterialEdit input) {
+        checkCategory(input.category());
         int updated = jdbc.update("""
-                UPDATE materials SET name = ?, unit = ?, low_stock_threshold = ?, active = ?,
+                UPDATE materials SET name = ?, category = ?, budget_code = ?, unit = ?, description = ?,
+                    low_stock_threshold = ?, active = ?,
                     version = version + 1 WHERE id = ?
-                """, input.name().strip(), input.unit().strip(), input.lowStockThreshold(), input.active(), id);
+                """, input.name().strip(), input.category(), blankToNull(input.budgetCode()),
+                input.unit().strip(), blankToNull(input.description()), input.lowStockThreshold(), input.active(), id);
         if (updated == 0) throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Material not found.");
     }
 
@@ -128,5 +139,14 @@ class AdminMaterialController {
 
     private BusinessException invalid(String message) {
         return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
+    }
+
+    private void checkCategory(String category) {
+        if (category != null && !List.of("Hygiene", "Office", "Study").contains(category))
+            throw invalid("Category must be Hygiene, Office or Study.");
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }

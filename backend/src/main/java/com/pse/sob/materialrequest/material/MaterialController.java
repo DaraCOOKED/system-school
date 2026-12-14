@@ -14,9 +14,11 @@ class MaterialController {
         this.materials = materials;
     }
 
-    record MaterialView(long id, String name, String unit) {
+    record MaterialView(long id, String name, String unit, String category, String description, String imageUrl) {
         static MaterialView from(Material material) {
-            return new MaterialView(material.getId(), material.getName(), material.getUnit());
+            return new MaterialView(material.getId(), material.getName(), material.getUnit(),
+                    material.getCategory(), material.getDescription(),
+                    material.getImageFilename() == null ? null : "/api/materials/" + material.getId() + "/image");
         }
     }
 

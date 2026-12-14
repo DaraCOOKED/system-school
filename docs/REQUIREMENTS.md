@@ -89,3 +89,10 @@ Each decision has a separate immutable-on-first-send payload and UUID provider i
 ## Branded notification content
 
 - All three decision subjects omit the request ID, which remains in the body. The shared layout includes the frontend PSE logo embedded by CID for SMTP, PSE blue/white styling, status colors, and the fixed School of Business Administration footer. Approval pickup date/time are formatted in Asia/Phnom_Penh from the persisted UTC instant; missing pickup data must never render as null.
+
+## Inventory upgrade assumptions awaiting confirmation
+
+- The only available `STOCK REPORT_Material Request.pdf` contains a Donation header even though its filename suggests Costing. Treat its 132 rows as a reference for comparison, not an authorized import, until `STOCK REPORT_Material Request(1).pdf` is available. No PDF supplies quantities, prices, donors or product images.
+- Existing stock has no verified Costing or Donation origin. Future source-based balances must keep it Unclassified until the administrator records a reconciliation. Manual allocation is the requested default; no Costing-first or Donation-first rule is assumed.
+- `litter` and `Unit` in the available PDF appear to be spelling/case variants of `liter` and `unit`. Confirm the second PDF before normalizing any imported units. No historical unit or quantity is silently changed.
+- Catalog metadata and image support do not grant teachers inventory visibility. Fractional kg/liter requests, source allocations and reports remain pending a coordinated inventory migration and isolated-database verification.

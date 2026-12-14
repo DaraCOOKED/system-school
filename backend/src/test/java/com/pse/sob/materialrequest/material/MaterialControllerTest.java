@@ -17,7 +17,7 @@ class MaterialControllerTest {
 
         var result = new MaterialController(repository).list();
 
-        assertThat(result).containsExactly(new MaterialController.MaterialView(3, "Pens", "piece"));
+        assertThat(result).containsExactly(new MaterialController.MaterialView(3, "Pens", "piece", null, null, null));
         verify(material, never()).getStockQuantity();
         verify(material, never()).getLowStockThreshold();
     }

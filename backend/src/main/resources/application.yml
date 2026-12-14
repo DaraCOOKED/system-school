@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: sob-material-request
   mail:
@@ -56,6 +60,8 @@ management:
       show-components: never
 
 app:
+  uploads:
+    dir: "${MATERIAL_UPLOAD_DIR:../uploads/materials}"
   bootstrap:
     admin-name: "${ADMIN_NAME:}"
     admin-email: "${ADMIN_EMAIL:}"
