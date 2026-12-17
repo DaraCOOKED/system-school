@@ -12,7 +12,7 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `GET /api/auth/me` | Signed in | Current user's ID, name, email and role. |
 | `GET /api/materials` | Teacher or admin | Active material IDs, names and units only. No stock fields. |
 | `POST /api/material-requests` | Teacher or admin | Original answers and items with material ID and positive quantity. Submission does not require available stock. Returns the new ID and derived reference. |
-| `GET /api/admin/material-requests` | Admin | Newest-first list filtered by status, page and size. Search is not implemented. |
+| `GET /api/admin/material-requests` | Admin | Newest-first list filtered by status, requester name or request ID (`search`), Phnom Penh local `from`/`to` dates, page and size. Rows include submitted `you_are` and `section` for the admin list. Filters apply before pagination. |
 | `GET /api/admin/material-requests/{id}` | Admin | Request, answers, requester, decision, delay reason and date, items with current stock and shortage, scheduled pickup time and notification status. |
 | `POST /api/admin/material-requests/{id}/approve` | Admin | Takes `{ pickupAt, instructions? }` as a local date-time in Asia/Phnom_Penh. Requires a future pickup time and accepts Pending or Delayed, rechecks stock, and commits the schedule, approval, inventory deduction and notification together. |
 | `POST /api/admin/material-requests/{id}/delay` | Admin | Takes `{ reason, expectedAvailability }`. Changes Pending to Delayed without touching stock and queues a notification. |
@@ -22,7 +22,8 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `POST /api/admin/materials` | Admin | Creates a material from name, unit, threshold and initial stock. |
 | `PUT /api/admin/materials/{id}` | Admin | Updates name, unit, threshold and active status. |
 | `POST /api/admin/materials/{id}/stock-adjustments` | Admin | Takes type, signed quantity change and reason. Types are RESTOCK and ADJUSTMENT. |
-| `GET /api/admin/materials/{id}/movements` | Admin | Paged movement history. |
+| `GET /api/admin/materials/{id}/movements` | Admin | Paged movement history for one material. |
+| `GET /api/admin/materials/movements` | Admin | Paged movement history across materials. Optional `materialId`, material/movement/request ID `search`, `movementType`, and Phnom Penh local `from`/`to` dates apply before pagination. |
 | `GET /api/admin/teachers` | Admin | Paged teacher account array. |
 | `POST /api/admin/teachers` | Admin | `{ fullName, email, password }` creates a teacher. |
 | `PATCH /api/admin/teachers/{id}` | Admin | `{ active }` activates or deactivates a teacher. |

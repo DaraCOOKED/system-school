@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { ImageIcon, Search } from "lucide-react";
+import { ImageIcon, Search, Trash2 } from "lucide-react";
 import type { Material } from "./api";
 
 export type SelectedMaterial = { materialId: string; quantity: string };
@@ -36,6 +36,7 @@ export function MaterialPicker({ materials, selected, onChange }: {
     onChange(selected.map((item) => item.materialId === id ? { ...item, quantity: value } : item));
   }
   return <div className="space-y-5">
+    <section className="rounded-xl border border-line bg-brand-50 p-4" aria-label="Selected materials"><h3 className="font-bold text-brand-900">Requested materials</h3>{selected.length ? <div className="mt-3 space-y-3">{selected.map((item, index) => { const material = materials.find((row) => String(row.id) === item.materialId); return <div key={item.materialId} className="grid items-end gap-2 rounded-lg border border-line bg-white p-3 sm:grid-cols-[1fr_110px_auto]"><div><p className="text-xs font-bold text-brand-700">Material {index + 1}</p><p className="font-semibold text-brand-900">{material?.name ?? "Material"}</p><p className="text-xs text-muted">{material?.unit ?? ""}</p></div><label className="text-sm font-semibold">Quantity<input aria-label={`Quantity for ${material?.name ?? "material"}`} className="field mt-1" type="number" min="1" step="1" value={item.quantity} onChange={(event) => quantity(item.materialId, event.target.value)} /></label><button type="button" aria-label={`Remove ${material?.name ?? "material"}`} className="btn btn-secondary text-red-700" onClick={() => onChange(selected.filter((row) => row.materialId !== item.materialId))}><Trash2 size={17} /></button></div>; })}</div> : <p className="mt-2 text-sm text-muted">Search below to add a material.</p>}</section>
     <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
       <label className="text-sm font-semibold">Search materials<div className="relative mt-2"><Search size={17} aria-hidden="true" className="absolute left-3 top-3 text-muted" /><input className="field pl-10" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} placeholder="Material name" /></div></label>
       <label className="text-sm font-semibold">Category<select className="field mt-2" value={category} onChange={(event) => { setCategory(event.target.value); setPage(0); }}>{["All", "Hygiene", "Office", "Study"].map((value) => <option key={value}>{value}</option>)}</select></label>
@@ -48,10 +49,8 @@ export function MaterialPicker({ materials, selected, onChange }: {
         <div className="min-w-0 flex-1"><h3 className="font-semibold text-brand-900">{material.name}</h3>{material.description && <p className="mt-1 text-sm text-muted">{material.description}</p>}
           <p className="mt-1 text-xs text-muted">Unit: {material.unit}</p>
           <button type="button" aria-pressed={Boolean(picked)} disabled={!picked && selected.length >= 20} onClick={() => toggle(material)} className="mt-2 rounded-md border border-brand-600 px-3 py-1.5 text-sm font-semibold text-brand-700 disabled:opacity-50">{picked ? "Remove" : "Select"}</button>
-          {picked && <label className="mt-2 block text-sm font-medium">Quantity<input aria-label={`Quantity for ${material.name}`} className="field mt-1" type="number" min="1" step="1" value={picked.quantity} onChange={(event) => quantity(String(material.id), event.target.value)} /></label>}
         </div></article>;
     })}</div> : <p className="rounded-lg border border-line p-5 text-sm text-muted">No materials match this search.</p>}
     <div className="flex items-center gap-3"><button type="button" className="btn btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span className="text-sm text-muted">Page {page + 1} of {pageCount}</span><button type="button" className="btn btn-secondary" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>Next</button></div>
-    <section className="rounded-lg bg-brand-50 p-4" aria-label="Selected materials"><h3 className="font-semibold text-brand-900">Selected materials</h3>{selected.length ? <ul className="mt-2 space-y-2 text-sm">{selected.map((item) => { const material = materials.find((row) => String(row.id) === item.materialId); return <li key={item.materialId} className="flex items-center justify-between gap-3"><span>{material?.name ?? "Material"} · {item.quantity || "—"} {material?.unit ?? ""}</span><button type="button" className="text-red-700 underline" onClick={() => onChange(selected.filter((row) => row.materialId !== item.materialId))}>Remove</button></li>; })}</ul> : <p className="mt-2 text-sm text-muted">No materials selected yet.</p>}</section>
   </div>;
 }

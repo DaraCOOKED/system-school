@@ -6,8 +6,9 @@ export function PageHeading({ title, description, action }: { title: string; des
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const tone = status === "APPROVED" || status === "In stock" ? "bg-emerald-50 text-emerald-800" : status === "PENDING" || status === "DELAYED" || status === "Low stock" ? "bg-orange-50 text-amber-900" : status === "REJECTED" || status === "Out of stock" ? "bg-red-50 text-red-800" : "bg-brand-50 text-brand-900";
-  return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${tone}`}>{status.replaceAll("_", " ").toLowerCase().replace(/^./, (first) => first.toUpperCase())}</span>;
+  const tone = status === "APPROVED" || status === "In stock" || status === "RESTOCK" ? "bg-emerald-50 text-emerald-800" : status === "PENDING" || status === "DELAYED" || status === "Low stock" ? "bg-orange-50 text-amber-900" : status === "REJECTED" || status === "Out of stock" || status === "REQUEST_APPROVED" ? "bg-red-50 text-red-800" : "bg-brand-50 text-brand-900";
+  const labels: Record<string, string> = { RESTOCK: "Stock in", REQUEST_APPROVED: "Stock out", INITIAL: "Initial stock" };
+  return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${tone}`}>{labels[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/^./, (first) => first.toUpperCase())}</span>;
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {

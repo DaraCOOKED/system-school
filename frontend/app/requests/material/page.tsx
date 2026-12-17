@@ -70,19 +70,22 @@ export default function MaterialRequestPage() {
   return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
     <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><button className="text-sm font-medium text-brand-700 hover:underline" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></header>
     <Link href="/" className="mt-8 inline-flex items-center gap-2 text-sm text-brand-700 hover:underline"><ArrowLeft size={16} aria-hidden="true" />Request services</Link>
-    <h1 className="page-title mt-7">Material Request</h1>
-    <p className="mt-2 text-muted">Request materials from the School of Business administration office.</p>
-    <form noValidate onSubmit={submit} className="panel mt-8 space-y-7 p-5 sm:p-8">
-      <section><h2 className="mb-4 text-xl font-semibold text-brand-900">Requester information</h2>{user && <RequesterProfile name={user.fullName} email={user.email} />}</section>
-      <section className="space-y-5 border-t border-line pt-6"><h2 className="text-xl font-semibold text-brand-900">Work Information</h2>
-        <div><label className="block font-medium" htmlFor="position">Position / Subject taught <span className="text-red-700">*</span></label><input id="position" name="position" className={fieldClass} required maxLength={100} placeholder="e.g. English Teacher, IT Teacher, Admin Staff." /></div>
-        <div><label className="block font-medium" htmlFor="department">Section / Department <span className="text-red-700">*</span></label><select id="department" name="department" className={fieldClass} required value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">Select your department</option><option>School of Business (SoB)</option><option>Foundation Studies (FS)</option><option>Other</option></select></div>
-        {department === "Other" && <div><label className="block font-medium" htmlFor="other-department">Please specify your department. <span className="text-red-700">*</span></label><input id="other-department" name="otherDepartment" className={fieldClass} required maxLength={100} placeholder="Enter your department name." /></div>}
-      </section>
-      <section className="space-y-4 border-t border-line pt-6"><h2 className="text-xl font-semibold text-brand-900">Materials</h2><p className="text-sm text-muted">Material Request; you can write in Khmer Language or in English.</p><MaterialPicker materials={materials} selected={lines} onChange={setLines} /></section>
-      <section className="border-t border-line pt-6"><label className="block font-medium" htmlFor="remarks">Other remarks; if you have.</label><input id="remarks" name="otherRemarks" className={fieldClass} /></section>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" disabled={busy || !user} className="btn btn-primary w-full sm:w-auto">{busy ? "Submitting…" : "Submit request"}</button>
+    <div className="mt-7 text-center"><h1 className="page-title">SoB – Material Request Form</h1><p className="mt-2 text-muted">Please complete the information below to request materials.</p></div>
+    <form noValidate onSubmit={submit} className="panel mt-7 space-y-6 p-5 sm:p-8">
+      <div className="grid gap-7 lg:grid-cols-2">
+        <div className="space-y-5">
+          <section><h2 className="mb-3 text-lg font-bold text-brand-900">Requester information</h2>{user && <RequesterProfile name={user.fullName} email={user.email} />}</section>
+          <section className="space-y-4"><h2 className="text-lg font-bold text-brand-900">Work information</h2>
+            <div><label className="block font-semibold" htmlFor="position">Position / Subject taught <span className="text-red-700">*</span></label><input id="position" name="position" className={fieldClass} required maxLength={100} placeholder="e.g. English Teacher, IT Teacher, Admin Staff." /></div>
+            <div><label className="block font-semibold" htmlFor="department">Section / Department <span className="text-red-700">*</span></label><select id="department" name="department" className={fieldClass} required value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">Select your department</option><option>School of Business (SoB)</option><option>Foundation Studies (FS)</option><option>Other</option></select></div>
+            {department === "Other" && <div><label className="block font-semibold" htmlFor="other-department">Please specify your department. <span className="text-red-700">*</span></label><input id="other-department" name="otherDepartment" className={fieldClass} required maxLength={100} placeholder="Enter your department name." /></div>}
+          </section>
+          <section><label className="block font-semibold" htmlFor="remarks">Other remarks; if you have.</label><textarea id="remarks" name="otherRemarks" className={`${fieldClass} min-h-24`} /></section>
+        </div>
+        <section className="min-w-0"><h2 className="text-lg font-bold text-brand-900">Material Request <span className="text-red-700">*</span></h2><p className="mb-4 mt-1 text-sm text-muted">Select materials and enter a whole quantity for each. You can search in Khmer or English.</p><MaterialPicker materials={materials} selected={lines} onChange={setLines} /></section>
+      </div>
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <div className="flex justify-end border-t border-line pt-5"><button type="submit" disabled={busy || !user} className="btn btn-primary w-full sm:min-w-48 sm:w-auto">{busy ? "Submitting…" : "Submit request"}</button></div>
     </form>
   </main>;
 }

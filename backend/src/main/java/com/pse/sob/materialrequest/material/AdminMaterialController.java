@@ -2,6 +2,7 @@ package com.pse.sob.materialrequest.material;
 
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -120,9 +121,41 @@ class AdminMaterialController {
     @GetMapping("/movements")
     List<Map<String, Object>> allMovements(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) Long materialId) {
-        if (page < 0 || size < 1 || size > 100 || (materialId != null && materialId < 1))
+            @RequestParam(required = false) Long materialId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String movementType,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to) {
+        if (page < 0 || size < 1 || size > 100 || (materialId != null && materialId < 1)
+                || (search != null && search.length() > 100)
+                || (movementType != null && !List.of("INITIAL", "RESTOCK", "ADJUSTMENT", "REQUEST_APPROVED").contains(movementType))
+                || (from != null && to != null && from.isAfter(to)))
             throw invalid("Invalid movement filter or page.");
+        var conditions = new java.util.ArrayList<String>();
+        var parameters = new java.util.ArrayList<Object>();
+        if (materialId != null) {
+            conditions.add("sm.material_id = ?");
+            parameters.add(materialId);
+        }
+        if (search != null && !search.isBlank()) {
+            conditions.add("(LOWER(m.name) LIKE ? OR CAST(sm.id AS CHAR) LIKE ? OR CAST(ri.request_id AS CHAR) LIKE ?)");
+            String term = "%" + search.strip().toLowerCase(java.util.Locale.ROOT) + "%";
+            parameters.add(term);
+            parameters.add(term);
+            parameters.add(term);
+        }
+        if (movementType != null) {
+            conditions.add("sm.movement_type = ?");
+            parameters.add(movementType);
+        }
+        if (from != null) {
+            conditions.add("sm.created_at >= ?");
+            parameters.add(from.atStartOfDay().minusHours(7));
+        }
+        if (to != null) {
+            conditions.add("sm.created_at < ?");
+            parameters.add(to.plusDays(1).atStartOfDay().minusHours(7));
+        }
         String sql = """
                 SELECT sm.id, sm.material_id, m.name AS material_name, m.unit,
                     sm.movement_type, sm.quantity_change, sm.quantity_before,
@@ -131,10 +164,11 @@ class AdminMaterialController {
                 FROM stock_movements sm
                 JOIN materials m ON m.id = sm.material_id
                 LEFT JOIN material_request_items ri ON ri.id = sm.request_item_id
-                """ + (materialId == null ? "" : "WHERE sm.material_id = ? ")
+                """ + (conditions.isEmpty() ? "" : "WHERE " + String.join(" AND ", conditions) + " ")
                 + "ORDER BY sm.created_at DESC, sm.id DESC LIMIT ? OFFSET ?";
-        return materialId == null ? jdbc.queryForList(sql, size, page * size)
-                : jdbc.queryForList(sql, materialId, size, page * size);
+        parameters.add(size);
+        parameters.add(page * size);
+        return jdbc.queryForList(sql, parameters.toArray());
     }
 
     private BusinessException invalid(String message) {

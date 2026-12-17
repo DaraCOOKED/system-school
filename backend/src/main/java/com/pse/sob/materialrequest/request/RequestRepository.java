@@ -118,15 +118,38 @@ class RequestRepository {
                 """, requestId, email);
     }
 
-    List<java.util.Map<String, Object>> list(String status, int page, int size) {
-        String where = status == null ? "" : " WHERE r.status = ?";
+    List<java.util.Map<String, Object>> list(String status, String search,
+            java.time.LocalDate from, java.time.LocalDate to, int page, int size) {
+        var conditions = new java.util.ArrayList<String>();
+        var parameters = new java.util.ArrayList<Object>();
+        if (status != null && !status.isBlank()) {
+            conditions.add("r.status = ?");
+            parameters.add(status);
+        }
+        if (search != null && !search.isBlank()) {
+            conditions.add("(CAST(r.id AS CHAR) LIKE ? OR LOWER(u.full_name) LIKE ?)");
+            String term = "%" + search.strip().toLowerCase(java.util.Locale.ROOT) + "%";
+            parameters.add(term);
+            parameters.add(term);
+        }
+        if (from != null) {
+            conditions.add("r.created_at >= ?");
+            parameters.add(from.atStartOfDay().minusHours(7));
+        }
+        if (to != null) {
+            conditions.add("r.created_at < ?");
+            parameters.add(to.plusDays(1).atStartOfDay().minusHours(7));
+        }
+        String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
         String sql = """
-                SELECT r.id, r.status, r.created_at, u.full_name AS requester_name,
+                SELECT r.id, r.status, r.created_at, r.you_are, r.section,
+                       u.full_name AS requester_name,
                        (SELECT COUNT(*) FROM material_request_items i WHERE i.request_id = r.id) AS item_count
                 FROM material_requests r JOIN users u ON u.id = r.requester_id
                 """ + where + " ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?";
-        return status == null ? jdbc.queryForList(sql, size, page * size)
-                : jdbc.queryForList(sql, status, size, page * size);
+        parameters.add(size);
+        parameters.add(page * size);
+        return jdbc.queryForList(sql, parameters.toArray());
     }
 
     java.util.Map<String, Object> detail(long id) {

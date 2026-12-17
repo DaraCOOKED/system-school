@@ -33,13 +33,17 @@ class RequestController {
     @GetMapping("/admin/material-requests")
     java.util.List<java.util.Map<String, Object>> list(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        if (page < 0 || size < 1 || size > 100) {
+        if (page < 0 || size < 1 || size > 100 || (search != null && search.length() > 100)
+                || (from != null && to != null && from.isAfter(to))) {
             throw new com.pse.sob.materialrequest.common.BusinessException(
                     org.springframework.http.HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid page or size.");
         }
-        return repository.list(status, page, size);
+        return repository.list(status, search, from, to, page, size);
     }
 
     @GetMapping("/admin/material-requests/{id}")
