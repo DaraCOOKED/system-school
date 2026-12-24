@@ -177,3 +177,9 @@ Environment blockers and remaining checks:
 ## Three remaining request services (17 December 2026)
 
 Implemented canonical form definitions, schema migration V7, server validation, requester submission, dedicated admin dashboards/details, final decisions/history, Excel export, and existing SMTP/Resend notification integration. Enabled homepage and sidebar links. Frontend and backend unit checks pass. Local MySQL is not running, so the database migration and authenticated submit -> save -> decide -> email workflow could not be exercised end to end. The Figma board has no dedicated new-service screens; the pages use the approved Material Request styling and original public forms. Production delivery still depends on the configured email mode and credentials; provider acceptance does not prove inbox delivery.
+
+## Admin service sidebar (24 December 2026)
+
+- Reused the Material Overview navigation pattern across all four services, with shared active states, animated disclosure panels, and route-based expansion. Added links to existing service dashboard sections and retained the desktop resize controls, icon rail, and mobile drawer.
+- Java 21 `mvn verify` passed with 46 tests passing and three MySQL integration tests skipped. Local MySQL was unavailable. Frontend `npm run test` passed four tests, and `npm run build` passed outside the sandbox after its TypeScript subprocess output could be read.
+- Chromium with fixture API responses verified all 12 service links, direct request-detail visits, active states, browser history, the desktop icon rail and compact mode, and the 375px mobile drawer. Live authenticated browser verification was unavailable without the local database.
