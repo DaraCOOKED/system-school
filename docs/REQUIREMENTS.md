@@ -106,3 +106,11 @@ The current request supersedes CR-1/CR-13 for Event Support, Archived File, and 
 Event transportation and letter processing are optional sections. Archive request type selects IN, OUT, RETURNED, or DISPOSAL; DISPOSAL uses the IN detail branch as in the original form. The provided forms specify submission data, not an operational fulfilment state machine, so admin decisions use final Pending -> Approved or Rejected transitions without stock changes. An optional approval response and required rejection reason are stored in history and included in the decision email. The original forms do not specify generated archive file references, transport booking, or copying job tracking; none are invented.
 
 All three services use the existing two-hour session, CSRF, admin security, and dynamic email configuration. The notification recipient is the stored requester email when `EMAIL_TEST_MODE=false`; test mode redirects to the configured test address as documented above. An admin may retry failed/unconfirmed notifications within the existing conservative retry window.
+
+
+## Teacher account updates (25 December 2026)
+
+- Admin enters only teacher full name and email. Spring Boot generates a 24-byte cryptographically random temporary password, encodes it with BCrypt, and emails it to the entered address. The password is never returned by the API.
+- Teacher creation is available only with direct email delivery in the production profile with test routing disabled. LOG or test-routing modes return a service-unavailable error without creating an account. A provider failure rolls back the insert. Provider acceptance is the confirmation shown in the UI; mailbox delivery is not observable synchronously.
+- Teachers can view their own identity through the existing session `/api/auth/me` endpoint and change their own password after current-password verification. Passwords must be at least 12 characters and at most 72 UTF-8 bytes, with matching confirmation.
+- The material form uses full-width vertical sections and a separate action footer. Existing form questions and picker behavior remain unchanged.

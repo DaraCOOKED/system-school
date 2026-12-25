@@ -70,3 +70,7 @@ Delivery webhooks, automatic retries and a reconciliation UI are outside this ch
 - Frontend: updated `app/admin/requests/[id]/page.tsx` with decision inputs, native accessible modal focus/Escape handling, submission guard, test banner, notification history, polling and per-notification retry.
 - Tests: updated notification service/template and request service tests; new Resend REST contract, decision authorization and MySQL decision workflow tests.
 - Configuration/docs: `.env.example`, README, architecture, API, database, requirements, plan, progress, user flow and this guide. `.gitignore` already excludes secrets and needed no change.
+
+## Teacher welcome credentials
+
+Admin teacher creation sends the generated temporary password to the exact entered address only when running the production profile with `EMAIL_TEST_MODE=false` and a configured SMTP or Resend provider. LOG mode and test-recipient routing return 503 without creating the account. A provider rejection returns 502 and rolls back the insert. The UI confirms provider acceptance, not final mailbox delivery. No credential is stored in notification payload tables or returned by the API. Configure the existing provider and sender settings above before using this flow.

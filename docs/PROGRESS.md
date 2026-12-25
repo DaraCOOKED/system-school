@@ -177,3 +177,12 @@ Environment blockers and remaining checks:
 ## Three remaining request services (17 December 2026)
 
 Implemented canonical form definitions, schema migration V7, server validation, requester submission, dedicated admin dashboards/details, final decisions/history, Excel export, and existing SMTP/Resend notification integration. Enabled homepage and sidebar links. Frontend and backend unit checks pass. Local MySQL is not running, so the database migration and authenticated submit -> save -> decide -> email workflow could not be exercised end to end. The Figma board has no dedicated new-service screens; the pages use the approved Material Request styling and original public forms. Production delivery still depends on the configured email mode and credentials; provider acceptance does not prove inbox delivery.
+
+
+## Teacher account and material form update (25 December 2026)
+
+- The admin teacher form now submits name and email only. The backend generates a temporary password, stores a BCrypt hash, and uses the existing SMTP or Resend client for direct delivery. A failed provider call returns a safe error and rolls back account creation. LOG and test-recipient modes reject account creation so a credential cannot be routed elsewhere or falsely reported delivered.
+- Added a teacher-only My Account page and session-bound password update API. The material request form now stacks its sections and places Submit request in a bordered footer.
+- Assumption: account creation confirms provider acceptance, not final mailbox delivery, because the existing providers do not give synchronous mailbox-delivery confirmation.
+- Verification: Java 21 `mvn verify` passed; frontend `npm run test` passed (2 files, 4 tests); TypeScript `tsc --noEmit` passed; elevated `npm run build` passed. The standard sandbox build initially failed before compilation because Next.js could not create a stream file descriptor for its TypeScript child process.
+- Live API-to-MySQL and provider delivery checks remain unfinished: the configured test-schema account received MySQL access denied on a read-only `SELECT 1`, and no production account email was sent during development. Provider acceptance and failure paths are covered by unit tests; database rollback and the full request path remain unverified against MySQL. The user requested a commit only if all checks pass, so this change is not committed.

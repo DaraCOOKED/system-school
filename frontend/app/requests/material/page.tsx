@@ -68,12 +68,11 @@ export default function MaterialRequestPage() {
 
   if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" role="status">Loading request form…</main>;
   return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-    <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><button className="text-sm font-medium text-brand-700 hover:underline" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></header>
+    <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><div className="flex items-center gap-4"><Link href="/account" className="text-sm font-medium text-brand-700 hover:underline">My Account</Link><button className="text-sm font-medium text-brand-700 hover:underline" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></div></header>
     <Link href="/" className="mt-8 inline-flex items-center gap-2 text-sm text-brand-700 hover:underline"><ArrowLeft size={16} aria-hidden="true" />Request services</Link>
     <div className="mt-7 text-center"><h1 className="page-title">SoB – Material Request Form</h1><p className="mt-2 text-muted">Please complete the information below to request materials.</p></div>
-    <form noValidate onSubmit={submit} className="panel mt-7 space-y-6 p-5 sm:p-8">
-      <div className="grid gap-7 lg:grid-cols-2">
-        <div className="space-y-5">
+    <form noValidate onSubmit={submit} className="panel mt-7 overflow-hidden">
+      <div className="space-y-8 p-5 sm:p-8">
           <section><h2 className="mb-3 text-lg font-bold text-brand-900">Requester information</h2>{user && <RequesterProfile name={user.fullName} email={user.email} />}</section>
           <section className="space-y-4"><h2 className="text-lg font-bold text-brand-900">Work information</h2>
             <div><label className="block font-semibold" htmlFor="position">Position / Subject taught <span className="text-red-700">*</span></label><input id="position" name="position" className={fieldClass} required maxLength={100} placeholder="e.g. English Teacher, IT Teacher, Admin Staff." /></div>
@@ -81,11 +80,10 @@ export default function MaterialRequestPage() {
             {department === "Other" && <div><label className="block font-semibold" htmlFor="other-department">Please specify your department. <span className="text-red-700">*</span></label><input id="other-department" name="otherDepartment" className={fieldClass} required maxLength={100} placeholder="Enter your department name." /></div>}
           </section>
           <section><label className="block font-semibold" htmlFor="remarks">Other remarks; if you have.</label><textarea id="remarks" name="otherRemarks" className={`${fieldClass} min-h-24`} /></section>
-        </div>
         <section className="min-w-0"><h2 className="text-lg font-bold text-brand-900">Material Request <span className="text-red-700">*</span></h2><p className="mb-4 mt-1 text-sm text-muted">Select materials and enter a whole quantity for each. You can search in Khmer or English.</p><MaterialPicker materials={materials} selected={lines} onChange={setLines} /></section>
       </div>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <div className="flex justify-end border-t border-line pt-5"><button type="submit" disabled={busy || !user} className="btn btn-primary w-full sm:min-w-48 sm:w-auto">{busy ? "Submitting…" : "Submit request"}</button></div>
+      {error && <p role="alert" className="mx-5 mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700 sm:mx-8">{error}</p>}
+      <footer className="flex justify-end border-t border-line bg-slate-50 p-5 sm:p-8"><button type="submit" disabled={busy || !user} className="btn btn-primary w-full sm:min-w-48 sm:w-auto">{busy ? "Submitting…" : "Submit request"}</button></footer>
     </form>
   </main>;
 }

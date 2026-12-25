@@ -77,7 +77,7 @@ export default function ServiceRequestPage() {
   }
 
   return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-    <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><button className="text-sm font-semibold text-brand-700" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></header>
+    <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><div className="flex items-center gap-4"><Link href="/account" className="text-sm font-semibold text-brand-700">My Account</Link><button className="text-sm font-semibold text-brand-700" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></div></header>
     <Link href="/" className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><ArrowLeft size={16} />Request services</Link>
     <div className="mt-6 text-center"><h1 className="page-title">{form.title}</h1>{form.description && <p className="mx-auto mt-3 max-w-3xl text-sm text-muted">{form.description}</p>}</div>
     <form onSubmit={submit} className="panel mt-7 space-y-6 p-5 sm:p-8">

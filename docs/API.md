@@ -33,3 +33,8 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 Handled business and validation errors use `application/problem+json` with a machine-readable `code`. Bean Validation errors carry an `errors` field map. Stock conflicts currently include only a message, not structured shortages. Approved and rejected requests return 409 on further decisions. Delayed requests can later be approved or rejected. A second delay returns 409. Authentication and authorization failures return 401 and 403 respectively. Mutation calls require the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie.
 
 `GET /api/admin/material-requests/email-settings` exposes mode, test mode and the test recipient to admins only, never credentials. Details include the full notification history with IDs, provider IDs, attempts, safe failures and timestamps. Availability dates are required and cannot be in the past. Instructions are optional, trimmed and limited to 2000 characters.
+
+### Teacher account updates
+
+- `POST /api/admin/teachers` (admin): `{ "fullName": "...", "email": "..." }`. Generates and emails a temporary password; returns `{ "id": 1 }` only after provider acceptance. Returns 409 for duplicate email, 503 when direct email is unavailable, or 502 if provider delivery fails. Never returns the password.
+- `POST /api/account/password` (teacher session): `{ "currentPassword": "...", "newPassword": "...", "confirmPassword": "..." }`. Returns 204 on success. The account is identified by the session, with no user ID in the request.

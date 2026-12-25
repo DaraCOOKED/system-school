@@ -1,17 +1,14 @@
 package com.pse.sob.materialrequest.user;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,15 +24,16 @@ import com.pse.sob.materialrequest.common.BusinessException;
 class TeacherController {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwords;
+    private final TeacherAccountService accounts;
 
-    TeacherController(JdbcTemplate jdbc, PasswordEncoder passwords) {
+    TeacherController(JdbcTemplate jdbc, PasswordEncoder passwords, TeacherAccountService accounts) {
         this.jdbc = jdbc;
         this.passwords = passwords;
+        this.accounts = accounts;
     }
 
     record NewTeacher(@NotBlank @Size(max = 255) String fullName,
-                      @NotBlank @Email String email,
-                      @NotBlank String password) {}
+                      @NotBlank @Email String email) {}
     record Status(boolean active) {}
     record ResetPassword(@NotBlank String password) {}
 
@@ -50,19 +48,8 @@ class TeacherController {
     }
 
     @PostMapping
-    @Transactional
     Map<String, Object> create(@Valid @RequestBody NewTeacher input) {
-        checkPassword(input.password());
-        try {
-            jdbc.update("""
-                    INSERT INTO users (full_name, email, password_hash, role, active)
-                    VALUES (?, ?, ?, 'TEACHER', TRUE)
-                    """, input.fullName().strip(), input.email().strip().toLowerCase(Locale.ROOT),
-                    passwords.encode(input.password()));
-        } catch (DuplicateKeyException error) {
-            throw new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_USED", "Email is already used.");
-        }
-        return Map.of("id", jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class));
+        return Map.of("id", accounts.create(input.fullName(), input.email()));
     }
 
     @PatchMapping("/{id}")
