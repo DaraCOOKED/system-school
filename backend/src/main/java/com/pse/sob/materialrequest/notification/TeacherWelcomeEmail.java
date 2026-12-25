@@ -2,8 +2,6 @@ package com.pse.sob.materialrequest.notification;
 
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -13,20 +11,17 @@ public class TeacherWelcomeEmail {
     private final ResendEmailClient resend;
     private final GmailSmtpClient smtp;
     private final ObjectMapper json;
-    private final Environment environment;
 
     TeacherWelcomeEmail(EmailSettings settings, ResendEmailClient resend, GmailSmtpClient smtp,
-                        ObjectMapper json, Environment environment) {
+                        ObjectMapper json) {
         this.settings = settings;
         this.resend = resend;
         this.smtp = smtp;
         this.json = json;
-        this.environment = environment;
     }
 
     public boolean available() {
-        return environment.acceptsProfiles(Profiles.of("prod")) && !settings.testMode
-                && (settings.mode.equals("RESEND") || settings.mode.equals("SMTP"));
+        return settings.mode.equals("RESEND") || settings.mode.equals("SMTP");
     }
 
     public void send(String email, String temporaryPassword) {

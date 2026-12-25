@@ -24,7 +24,7 @@ export default function ServiceRequestPage() {
 
   useEffect(() => {
     if (!isServiceCode(code)) { setLoading(false); return; }
-    Promise.all([currentUser(), getForm(code)]).then(([account, definition]) => { setUser(account); setForm(definition); })
+    Promise.all([currentUser(), getForm(code)]).then(([account, definition]) => { if (account.mustChangePassword) { router.replace("/account"); return; } setUser(account); setForm(definition); })
       .catch((failure) => {
         if (failure instanceof ApiError && failure.status === 401)
           router.replace(`/login?redirect=${encodeURIComponent(`/requests/${code}`)}`);

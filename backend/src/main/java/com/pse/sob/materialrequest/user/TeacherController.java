@@ -33,7 +33,7 @@ class TeacherController {
     }
 
     record NewTeacher(@NotBlank @Size(max = 255) String fullName,
-                      @NotBlank @Email String email) {}
+                      @NotBlank @Email @Size(max = 254) String email) {}
     record Status(boolean active) {}
     record ResetPassword(@NotBlank String password) {}
 
@@ -52,6 +52,9 @@ class TeacherController {
         return Map.of("id", accounts.create(input.fullName(), input.email()));
     }
 
+    @PostMapping("/{id}/resend-credentials")
+    void resendCredentials(@PathVariable long id) { accounts.resend(id); }
+
     @PatchMapping("/{id}")
     void status(@PathVariable long id, @Valid @RequestBody Status input) {
         int updated = jdbc.update("UPDATE users SET active = ? WHERE id = ? AND role = 'TEACHER'",
@@ -63,7 +66,7 @@ class TeacherController {
     void resetPassword(@PathVariable long id, @Valid @RequestBody ResetPassword input) {
         checkPassword(input.password());
         int updated = jdbc.update("""
-                UPDATE users SET password_hash = ?, failed_login_attempts = 0, locked_until = NULL
+                UPDATE users SET password_hash = ?, must_change_password = TRUE, failed_login_attempts = 0, locked_until = NULL
                 WHERE id = ? AND role = 'TEACHER'
                 """, passwords.encode(input.password()), id);
         if (updated == 0) throw missing();

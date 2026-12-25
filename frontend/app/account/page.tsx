@@ -32,7 +32,8 @@ export default function MyAccountPage() {
     try {
       await http<void>("/account/password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword, confirmPassword }) });
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
-      setSuccess("Password updated.");
+      setAccount((current) => current ? { ...current, mustChangePassword: false } : current);
+      setSuccess("Password updated. You can now use request services.");
     } catch (failure) { setError(failure instanceof ApiError ? failure.message : "Password could not be updated."); }
     finally { setBusy(false); }
   }
@@ -40,8 +41,9 @@ export default function MyAccountPage() {
   if (loading || !account) return <main className="mx-auto max-w-2xl p-8" role="status">Loading account…</main>;
   return <main className="mx-auto max-w-2xl px-4 py-8 sm:px-8">
     <header className="flex items-center justify-between gap-4 border-b border-line pb-5"><BrandLogo linked /><button className="text-sm font-medium text-brand-700" onClick={() => signOut().then(() => router.replace("/"))}>Sign out</button></header>
-    <Link href="/" className="mt-7 inline-block text-sm font-medium text-brand-700 hover:underline">Request services</Link>
+    {!account.mustChangePassword && <Link href="/" className="mt-7 inline-block text-sm font-medium text-brand-700 hover:underline">Request services</Link>}
     <h1 className="page-title mt-7">My Account</h1>
+    {account.mustChangePassword && <p role="status" className="mt-4 rounded-lg bg-brand-50 p-4 text-sm text-brand-900">Change your temporary password before using request services.</p>}
     <section className="panel panel-pad mt-6"><h2 className="text-lg font-bold text-brand-900">Account details</h2><dl className="mt-4 space-y-3"><div><dt className="text-sm text-muted">Full name</dt><dd>{account.fullName}</dd></div><div><dt className="text-sm text-muted">Email</dt><dd className="break-all">{account.email}</dd></div></dl></section>
     <form onSubmit={update} className="panel panel-pad mt-6 space-y-5"><h2 className="text-lg font-bold text-brand-900">Change Password</h2>
       <label className="block text-sm font-semibold">Current password<input type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="field mt-2" /></label>

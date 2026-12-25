@@ -23,7 +23,7 @@ class TeacherPasswordServiceTest {
         when(encoder.matches("current", "old-hash")).thenReturn(true);
         when(encoder.encode("new-password-123")).thenReturn("new-hash");
         service.change("me@example.test", "current", "new-password-123", "new-password-123");
-        verify(jdbc).update(contains("WHERE email = ? AND role = 'TEACHER'"), eq("new-hash"), eq("me@example.test"));
+        verify(jdbc).update(contains("must_change_password = FALSE"), eq("new-hash"), eq("me@example.test"));
     }
 
     @Test void rejectsWrongCurrentAndMismatch() {

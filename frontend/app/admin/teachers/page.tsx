@@ -24,7 +24,7 @@ export default function TeachersPage() {
     event.preventDefault(); setBusy(true); setError(""); setSuccess("");
     try {
       await http("/admin/teachers", { method: "POST", body: JSON.stringify({ fullName: name, email }) });
-      setName(""); setEmail(""); await refresh(); setSuccess("Teacher created and account email accepted for delivery.");
+      setName(""); setEmail(""); await refresh(); setSuccess("Teacher created. The email provider accepted the temporary credentials for delivery.");
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not create teacher."); }
     finally { setBusy(false); }
   }
@@ -38,13 +38,13 @@ export default function TeachersPage() {
     finally { setBusy(false); }
   }
 
-  async function reset(teacher: Teacher) {
-    const nextPassword = window.prompt(`New password for ${teacher.full_name} (at least 12 characters):`);
-    if (nextPassword === null) return;
-    setBusy(true); setError("");
+  async function resend(teacher: Teacher) {
+    if (!window.confirm(`Generate and email new temporary credentials to ${teacher.email}? The previous password will stop working.`)) return;
+    setBusy(true); setError(""); setSuccess("");
     try {
-      await http(`/admin/teachers/${teacher.id}/reset-password`, { method: "POST", body: JSON.stringify({ password: nextPassword }) });
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not reset password."); }
+      await http(`/admin/teachers/${teacher.id}/resend-credentials`, { method: "POST" });
+      setSuccess(`New credentials for ${teacher.email} were accepted by the email provider. The previous password is invalid.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not resend credentials."); }
     finally { setBusy(false); }
   }
 
@@ -56,6 +56,6 @@ export default function TeachersPage() {
     </form>
     {success && <p role="status" className="mt-4 text-green-700">{success}</p>}
     {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
-    <section className="panel mt-7 overflow-x-auto"><table className="data-table min-w-[580px]"><thead ><tr><th className="p-4">Name</th><th className="p-4">Email</th><th className="p-4">Status</th><th className="p-4">Actions</th></tr></thead><tbody>{teachers.map((teacher) => <tr key={teacher.id} className="border-t border-line"><td className="p-4">{teacher.full_name}</td><td className="p-4">{teacher.email}</td><td className="p-4"><StatusBadge status={teacher.active ? "Active" : "Inactive"} /></td><td className="flex gap-3 p-4"><button disabled={busy} onClick={() => changeActive(teacher)} className="text-brand-700 underline disabled:opacity-50">{teacher.active ? "Deactivate" : "Activate"}</button><button disabled={busy} onClick={() => reset(teacher)} className="text-brand-700 underline disabled:opacity-50">Reset password</button></td></tr>)}</tbody></table>{teachers.length === 0 && !error && <EmptyState>No teachers yet.</EmptyState>}</section>
+    <section className="panel mt-7 overflow-x-auto"><table className="data-table min-w-[580px]"><thead ><tr><th className="p-4">Name</th><th className="p-4">Email</th><th className="p-4">Status</th><th className="p-4">Actions</th></tr></thead><tbody>{teachers.map((teacher) => <tr key={teacher.id} className="border-t border-line"><td className="p-4">{teacher.full_name}</td><td className="p-4">{teacher.email}</td><td className="p-4"><StatusBadge status={teacher.active ? "Active" : "Inactive"} /></td><td className="flex gap-3 p-4"><button disabled={busy} onClick={() => changeActive(teacher)} className="text-brand-700 underline disabled:opacity-50">{teacher.active ? "Deactivate" : "Activate"}</button><button disabled={busy || !teacher.active} onClick={() => resend(teacher)} className="text-brand-700 underline disabled:opacity-50">Resend credentials</button></td></tr>)}</tbody></table>{teachers.length === 0 && !error && <EmptyState>No teachers yet.</EmptyState>}</section>
   </main>;
 }

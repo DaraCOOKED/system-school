@@ -1,6 +1,6 @@
 import { http } from "@/lib/http";
 
-export type Account = { id: number; fullName: string; email: string; role: "TEACHER" | "ADMIN" };
+export type Account = { id: number; fullName: string; email: string; role: "TEACHER" | "ADMIN"; mustChangePassword: boolean };
 
 export async function signIn(email: string, password: string, admin: boolean) {
   await http<{ token: string }>("/auth/csrf");

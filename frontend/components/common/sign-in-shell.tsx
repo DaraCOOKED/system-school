@@ -19,8 +19,8 @@ export function SignInShell({ admin = false }: { admin?: boolean }) {
     const form = new FormData(event.currentTarget);
     setBusy(true); setError("");
     try {
-      await signIn(String(form.get("email")), String(form.get("password")), admin);
-      router.replace(admin ? "/admin" : redirect?.startsWith("/") && !redirect.startsWith("//") ? redirect : "/requests/material");
+      const account = await signIn(String(form.get("email")), String(form.get("password")), admin);
+      router.replace(account.mustChangePassword ? "/account" : admin ? "/admin" : redirect?.startsWith("/") && !redirect.startsWith("//") ? redirect : "/requests/material");
       router.refresh();
     } catch (failure) {
       setError(failure instanceof ApiError && failure.status === 401 ? "Invalid credentials. Check the account email and password." : "Sign in is unavailable. Check that the backend and database are running.");

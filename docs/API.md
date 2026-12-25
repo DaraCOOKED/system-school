@@ -38,3 +38,8 @@ Handled business and validation errors use `application/problem+json` with a mac
 
 - `POST /api/admin/teachers` (admin): `{ "fullName": "...", "email": "..." }`. Generates and emails a temporary password; returns `{ "id": 1 }` only after provider acceptance. Returns 409 for duplicate email, 503 when direct email is unavailable, or 502 if provider delivery fails. Never returns the password.
 - `POST /api/account/password` (teacher session): `{ "currentPassword": "...", "newPassword": "...", "confirmPassword": "..." }`. Returns 204 on success. The account is identified by the session, with no user ID in the request.
+
+### Teacher credential resend and first login
+
+- `POST /api/admin/teachers/{id}/resend-credentials` (admin): generates a fresh temporary password, updates the existing teacher hash and first-login flag, and sends to the stored email. Returns 200 only after provider acceptance; 502 rolls back the hash update. The password is never returned.
+- `GET /api/auth/me` and login responses include `mustChangePassword`. A teacher with this flag may use `/api/auth/me`, `/api/auth/logout`, `/api/auth/csrf`, and `POST /api/account/password`; other authenticated APIs return 403 `PASSWORD_CHANGE_REQUIRED` until the password is changed.

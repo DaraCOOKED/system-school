@@ -26,6 +26,7 @@ export default function MaterialRequestPage() {
 
   useEffect(() => {
     currentUser().then(async (account) => {
+      if (account.mustChangePassword) { router.replace("/account"); return; }
       setUser(account);
       setMaterials(await listMaterials());
     }).catch((failure) => {

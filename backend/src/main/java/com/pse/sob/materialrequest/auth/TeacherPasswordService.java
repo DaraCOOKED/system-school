@@ -27,7 +27,7 @@ class TeacherPasswordService {
                 (row, index) -> row.getString(1), email);
         if (hashes.isEmpty() || !passwords.matches(current, hashes.getFirst()))
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD", "Current password is incorrect.");
-        jdbc.update("UPDATE users SET password_hash = ?, failed_login_attempts = 0, locked_until = NULL WHERE email = ? AND role = 'TEACHER'",
+        jdbc.update("UPDATE users SET password_hash = ?, must_change_password = FALSE, failed_login_attempts = 0, locked_until = NULL WHERE email = ? AND role = 'TEACHER'",
                 passwords.encode(next), email);
     }
 
