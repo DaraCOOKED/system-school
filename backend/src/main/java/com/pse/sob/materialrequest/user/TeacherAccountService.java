@@ -50,7 +50,7 @@ class TeacherAccountService {
     void resend(long id) {
         if (!mail.available()) throw unavailable();
         var rows = jdbc.query("""
-                SELECT full_name, email FROM users WHERE id = ? AND role = 'TEACHER' AND active = TRUE FOR UPDATE
+                SELECT full_name, email FROM users WHERE id = ? AND role = 'TEACHER' AND active = TRUE AND deleted_at IS NULL FOR UPDATE
                 """, (row, index) -> new TeacherIdentity(row.getString(1), row.getString(2)), id);
         if (rows.isEmpty()) throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Teacher not found.");
         TeacherIdentity teacher = rows.getFirst();

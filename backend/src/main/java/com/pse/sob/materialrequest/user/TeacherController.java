@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,7 +44,7 @@ class TeacherController {
         if (page < 0 || size < 1 || size > 100) throw invalid("Invalid page or size.");
         return jdbc.queryForList("""
                 SELECT id, full_name, email, active, created_at FROM users
-                WHERE role = 'TEACHER' ORDER BY id DESC LIMIT ? OFFSET ?
+                WHERE role = 'TEACHER' AND deleted_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?
                 """, size, page * size);
     }
 
@@ -55,9 +56,18 @@ class TeacherController {
     @PostMapping("/{id}/resend-credentials")
     void resendCredentials(@PathVariable long id) { accounts.resend(id); }
 
+    @DeleteMapping("/{id}")
+    void delete(@PathVariable long id) {
+        int updated = jdbc.update("""
+                UPDATE users SET active = FALSE, deleted_at = UTC_TIMESTAMP(6)
+                WHERE id = ? AND role = 'TEACHER' AND deleted_at IS NULL
+                """, id);
+        if (updated == 0) throw missing();
+    }
+
     @PatchMapping("/{id}")
     void status(@PathVariable long id, @Valid @RequestBody Status input) {
-        int updated = jdbc.update("UPDATE users SET active = ? WHERE id = ? AND role = 'TEACHER'",
+        int updated = jdbc.update("UPDATE users SET active = ? WHERE id = ? AND role = 'TEACHER' AND deleted_at IS NULL",
                 input.active(), id);
         if (updated == 0) throw missing();
     }
@@ -67,7 +77,7 @@ class TeacherController {
         checkPassword(input.password());
         int updated = jdbc.update("""
                 UPDATE users SET password_hash = ?, must_change_password = TRUE, failed_login_attempts = 0, locked_until = NULL
-                WHERE id = ? AND role = 'TEACHER'
+                WHERE id = ? AND role = 'TEACHER' AND deleted_at IS NULL
                 """, passwords.encode(input.password()), id);
         if (updated == 0) throw missing();
     }

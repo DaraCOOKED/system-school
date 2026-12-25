@@ -87,10 +87,26 @@ export default function TeachersPage() {
     }
   }
 
-  async function resend(teacher: Teacher) {
+  async function deleteTeacher(teacher: Teacher) {
+    if (!window.confirm(`Remove ${teacher.full_name}'s access and hide this teacher from the list? Request history will be kept.`)) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await http(`/admin/teachers/${teacher.id}`, { method: "DELETE" });
+      setTeachers((current) => current.filter((row) => row.id !== teacher.id));
+      setSuccess(`${teacher.full_name} was removed. Request history was retained.`);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not remove teacher.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetPassword(teacher: Teacher) {
     if (
       !window.confirm(
-        `Generate and email new temporary credentials to ${teacher.email}? The previous password will stop working.`,
+        `Reset the password for ${teacher.email} and email new temporary credentials? The previous password will stop working.`,
       )
     )
       return;
@@ -188,11 +204,18 @@ export default function TeachersPage() {
                     {teacher.active ? "Deactivate" : "Activate"}
                   </button>
                   <button
+                    disabled={busy}
+                    onClick={() => deleteTeacher(teacher)}
+                    className="text-red-700 underline disabled:opacity-50"
+                  >
+                    Delete
+                  </button>
+                  <button
                     disabled={busy || !teacher.active}
-                    onClick={() => resend(teacher)}
+                    onClick={() => resetPassword(teacher)}
                     className="text-brand-700 underline disabled:opacity-50"
                   >
-                    Resend credentials
+                    Reset password
                   </button>
                 </td>
               </tr>

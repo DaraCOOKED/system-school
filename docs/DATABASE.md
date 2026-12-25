@@ -26,3 +26,7 @@ Keep applied migrations intact. Use `V2` and later for shared changes. Original 
 ## V8 teacher temporary-password flag
 
 V8 adds `users.must_change_password BOOLEAN NOT NULL DEFAULT FALSE`, preserving existing accounts. Admin-created and resent teacher credentials set it to true. A successful teacher password change clears it. No existing user rows are deleted or re-keyed.
+
+## V9 teacher removal
+
+V9 adds nullable `users.deleted_at`. Admin Delete sets this timestamp and deactivates the teacher. The row and its unique email remain to preserve request and movement history; the teacher list excludes removed accounts. This migration does not change existing rows.
