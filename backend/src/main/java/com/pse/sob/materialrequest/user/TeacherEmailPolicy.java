@@ -5,25 +5,22 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 @Component
 class TeacherEmailPolicy {
-    private final boolean production;
-    private final Set<String> testAddresses;
+    private final Set<String> allowedDomains;
 
-    TeacherEmailPolicy(Environment environment,
-            @Value("${TEACHER_TEST_EMAIL_ALLOWLIST:}") String allowlist) {
-        production = environment.acceptsProfiles(Profiles.of("prod"));
-        testAddresses = Arrays.stream(allowlist.split(","))
+    TeacherEmailPolicy(@Value("${TEACHER_ALLOWED_EMAIL_DOMAINS:}") String domains) {
+        allowedDomains = Arrays.stream(domains.split(","))
                 .map(String::strip).filter(value -> !value.isEmpty())
                 .map(value -> value.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
     }
 
     boolean allows(String email) {
         String address = email.strip().toLowerCase(Locale.ROOT);
-        return production ? address.matches("[^@\\s]+@pse\\.ngo") : testAddresses.contains(address);
+        if (!address.matches("[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+")) return false;
+        String domain = address.substring(address.lastIndexOf('@') + 1);
+        return allowedDomains.isEmpty() || allowedDomains.contains(domain);
     }
 }

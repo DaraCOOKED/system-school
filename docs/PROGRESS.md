@@ -198,3 +198,11 @@ Implemented canonical form definitions, schema migration V7, server validation, 
 
 - The name `somnangdara` and address `dara.somnang020@gmail.com` pass the current two-field `NewTeacher` Bean Validation DTO; no password field is required in this checkout. The admin Teachers UI now displays the backend's field-specific validation errors and trims the submitted name/email so a generic validation message does not hide the actual failing field.
 - Local `main` contains the credential-delivery fix but is one commit ahead of `origin/main`. A deployed frontend/backend version mismatch is possible; the running site's URL and backend response fields are needed to confirm it. No live account or email was created during this diagnostic.
+
+
+## Teacher credential recipient and template update (25 December 2026)
+
+- Superseded the earlier mandatory `@pse.ngo` and test-address allowlists: valid email domains are accepted by default, with optional `TEACHER_ALLOWED_EMAIL_DOMAINS` for future exact-domain restrictions. Existing admin authorization, duplicate-email protection, BCrypt hashing, first-login password change, and transactional resend remain.
+- Credential email now uses the requested subject, teacher name, exact entered address, temporary password, sign-in link, and SoB signature. HTML escapes teacher-provided text. Gmail SMTP delivery uses the existing client and does not reroute to request-notification test recipients.
+- The controller already accepts only `fullName` and `email`; the existing DTO validation test covers those fields without an admin password. A running backend with an older `password` requirement must be updated separately. No KOOMPI deployment or database records were changed.
+- Verification for this update: Java 21 `./mvnw verify` passed (64 tests, zero failures, three existing MySQL integration tests skipped); frontend `npm run test` passed four tests and `npm run build` passed. Unit tests mock SMTP and Resend; no real credential email or MySQL record was created. The running KOOMPI service was not modified or redeployed, so its backend version and live delivery remain unverified.

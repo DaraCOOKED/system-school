@@ -42,7 +42,7 @@ class TeacherAccountService {
             throw new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_USED", "Email is already used.");
         }
         long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-        send(email.strip(), temporaryPassword);
+        send(fullName.strip(), email.strip(), temporaryPassword);
         return id;
     }
 
@@ -50,17 +50,17 @@ class TeacherAccountService {
     void resend(long id) {
         if (!mail.available()) throw unavailable();
         var rows = jdbc.query("""
-                SELECT email FROM users WHERE id = ? AND role = 'TEACHER' AND active = TRUE FOR UPDATE
-                """, (row, index) -> row.getString(1), id);
+                SELECT full_name, email FROM users WHERE id = ? AND role = 'TEACHER' AND active = TRUE FOR UPDATE
+                """, (row, index) -> new TeacherIdentity(row.getString(1), row.getString(2)), id);
         if (rows.isEmpty()) throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Teacher not found.");
-        String email = rows.getFirst();
-        checkDelivery(email);
+        TeacherIdentity teacher = rows.getFirst();
+        checkDelivery(teacher.email());
         String temporaryPassword = temporaryPassword();
         jdbc.update("""
                 UPDATE users SET password_hash = ?, must_change_password = TRUE,
                 failed_login_attempts = 0, locked_until = NULL WHERE id = ? AND role = 'TEACHER'
                 """, passwords.encode(temporaryPassword), id);
-        send(email, temporaryPassword);
+        send(teacher.name(), teacher.email(), temporaryPassword);
     }
 
     private void checkDelivery(String email) {
@@ -74,9 +74,11 @@ class TeacherAccountService {
                 "Account email delivery requires a configured SMTP or Resend provider.");
     }
 
-    private void send(String email, String password) {
+    record TeacherIdentity(String name, String email) {}
+
+    private void send(String name, String email, String password) {
         try {
-            mail.send(email, password);
+            mail.send(name, email, password);
         } catch (Exception error) {
             throw new BusinessException(HttpStatus.BAD_GATEWAY, "ACCOUNT_EMAIL_FAILED",
                     "Email provider did not accept the credentials. No account change was saved.");

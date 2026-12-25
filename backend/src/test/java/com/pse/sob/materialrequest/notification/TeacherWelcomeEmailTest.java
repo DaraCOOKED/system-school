@@ -14,18 +14,20 @@ class TeacherWelcomeEmailTest {
     final ResendEmailClient resend = mock(ResendEmailClient.class);
     final GmailSmtpClient smtp = mock(GmailSmtpClient.class);
 
-    @Test void smtpTestModeSendsDirectlyToEnteredTeacherNotFixedTestRecipient() {
+    @Test void smtpSendsTemplateDirectlyToTeacherEvenWithRequestTestRouting() {
         var settings = new EmailSettings("SMTP", "", "", "", "", true,
                 "dara.somnang.dev@gmail.com", "app-password", "fixed-test@example.test",
                 "SoB Administration", "dara.somnang.dev@gmail.com", environment);
         var welcome = new TeacherWelcomeEmail(settings, resend, smtp, JsonMapper.builder().build());
-        assertThat(welcome.available()).isTrue();
-        welcome.send("Teacher@Example.Test", "temporary-password-123");
+        welcome.send("Teacher <One>", "Teacher@outlook.com", "temporary-password-123");
         var payload = ArgumentCaptor.forClass(String.class);
         verify(smtp).send(payload.capture());
         var data = JsonMapper.builder().build().readTree(payload.getValue());
-        assertThat(data.path("to").get(0).asText()).isEqualTo("Teacher@Example.Test");
-        assertThat(data.path("text").asText()).contains("temporary-password-123");
+        assertThat(data.path("to").get(0).asText()).isEqualTo("Teacher@outlook.com");
+        assertThat(data.path("subject").asText()).isEqualTo("Your SoB Teacher Account Has Been Created");
+        assertThat(data.path("text").asText()).contains("Dear Teacher <One>,", "Email: Teacher@outlook.com",
+                "Temporary Password: temporary-password-123", "https://sob-material.public.koompi.cloud/");
+        assertThat(data.path("html").asText()).contains("Teacher &lt;One&gt;").doesNotContain("Dear Teacher <One>");
         verifyNoInteractions(resend);
     }
 
@@ -33,10 +35,10 @@ class TeacherWelcomeEmailTest {
         var settings = new EmailSettings("RESEND", "", "test-key", "", "test@example.test", true,
                 "", "", "", "", "", environment);
         var welcome = new TeacherWelcomeEmail(settings, resend, smtp, JsonMapper.builder().build());
-        welcome.send("teacher@example.test", "temporary-password-123");
+        welcome.send("Teacher", "teacher@gmail.com", "temporary-password-123");
         var payload = ArgumentCaptor.forClass(String.class);
         verify(resend).send(payload.capture(), anyString());
         assertThat(JsonMapper.builder().build().readTree(payload.getValue()).path("to").get(0).asText())
-                .isEqualTo("teacher@example.test");
+                .isEqualTo("teacher@gmail.com");
     }
 }

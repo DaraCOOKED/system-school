@@ -118,6 +118,6 @@ All three services use the existing two-hour session, CSRF, admin security, and 
 ## Teacher credentials and first login (25 December 2026)
 
 - Admin-created teacher credentials use a random 24-byte temporary password, stored only as a BCrypt hash. A new teacher must change that password before using request APIs. Existing accounts default to no required change in V8; admin resend and manual reset set the requirement.
-- Production teacher credential recipients must have an exact `@pse.ngo` domain. Outside production, only exact email addresses in `TEACHER_TEST_EMAIL_ALLOWLIST` may be created or resent. The test allowlist does not expand production recipients. Admin authorization remains required.
+- Teacher credential recipients may use any valid email domain by default, including Gmail, Outlook, and PSE. A future production restriction can be set with `TEACHER_ALLOWED_EMAIL_DOMAINS` (comma-separated exact domains). Admin authorization remains required.
 - Credential emails go to the teacher account address through the configured SMTP or Resend provider. Existing request-notification test routing is unchanged and is never used for credentials. Provider acceptance is reported accurately; mailbox delivery cannot be confirmed synchronously.
 - Resend generates a fresh temporary password and updates the existing teacher row. A provider failure rolls back the password change, leaving the previous password valid. No password appears in API responses or logs.
