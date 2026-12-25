@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { http } from "@/lib/http";
+import { ApiError, http } from "@/lib/http";
 import { EmptyState, PageHeading, StatusBadge } from "@/components/common/ui";
 
 type Teacher = { id: number; full_name: string; email: string; active: boolean };
@@ -11,6 +11,7 @@ export default function TeachersPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -21,11 +22,17 @@ export default function TeachersPage() {
   useEffect(() => { void refresh(); }, []);
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setSuccess("");
+    event.preventDefault(); setBusy(true); setError(""); setFieldErrors({}); setSuccess("");
     try {
-      await http("/admin/teachers", { method: "POST", body: JSON.stringify({ fullName: name, email }) });
+      await http("/admin/teachers", { method: "POST", body: JSON.stringify({ fullName: name.trim(), email: email.trim() }) });
       setName(""); setEmail(""); await refresh(); setSuccess("Teacher created. The email provider accepted the temporary credentials for delivery.");
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not create teacher."); }
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.fields) {
+        setFieldErrors(failure.fields);
+        const details = Object.entries(failure.fields).map(([field, message]) => `${field}: ${message}`).join(" ");
+        setError(`${failure.message} ${details}`);
+      } else setError(failure instanceof Error ? failure.message : "Could not create teacher.");
+    }
     finally { setBusy(false); }
   }
 
