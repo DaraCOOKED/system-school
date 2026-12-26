@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock3, Download, Search, XCircle } from "lucide-react";
 import { EmptyState, formatDate, PageHeading, StatusBadge } from "@/components/common/ui";
-import { getForm, isServiceCode, type ServiceForm, type ServiceRequestDetail, type ServiceRequestRow, type ServiceSummary } from "@/features/services/api";
+import { RequestPreview } from "@/components/admin/request-preview";
+import { getForm, isServiceCode, type ServiceForm, type ServiceRequestRow, type ServiceSummary } from "@/features/services/api";
 import { http } from "@/lib/http";
 
 const pageSize = 20;
@@ -31,7 +32,8 @@ export default function ServiceDashboardPage() {
   const [to, setTo] = useState("");
   const [page, setPage] = useState(0);
   const [extra, setExtra] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<ServiceRequestDetail | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +45,7 @@ export default function ServiceDashboardPage() {
       .then(([definition, totals]) => { if (active) { setForm(definition); setSummary(totals); } })
       .catch(() => { if (active) setError("Service dashboard could not be loaded."); });
     return () => { active = false; };
-  }, [service]);
+  }, [service, refresh]);
 
   useEffect(() => {
     if (!isServiceCode(service) || from && to && from > to) return;
@@ -56,7 +58,7 @@ export default function ServiceDashboardPage() {
         .finally(() => { if (active) setLoading(false); });
     }, search ? 300 : 0);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [service, status, search, from, to, page, extra]);
+  }, [service, status, search, from, to, page, extra, refresh]);
 
   function filters(paginated: boolean) {
     const params = new URLSearchParams();
@@ -91,8 +93,8 @@ export default function ServiceDashboardPage() {
     <div id="reports" tabIndex={-1} className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map(([label, value, Icon]) => <div key={label} className="panel panel-pad flex items-center gap-4"><span className="grid size-11 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon size={21} /></span><div><p className="text-sm text-muted">{label}</p><p className="text-2xl font-bold text-brand-900">{value}</p></div></div>)}</div>
     <section id="requests" tabIndex={-1} className="panel mb-5 space-y-4 p-4" aria-label="Request filters"><div className="flex flex-wrap gap-2">{[["", "All"], ["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"]].map(([key, label]) => <button type="button" key={key} aria-pressed={status === key} className={`btn text-sm ${status === key ? "btn-primary" : "btn-secondary"}`} onClick={() => { setStatus(key); setPage(0); }}>{label}</button>)}</div><div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_170px_170px]"><label className="text-sm font-semibold">Search<input className="field mt-2" placeholder="ID, requester or summary" maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label><label className="text-sm font-semibold">From<input className="field mt-2" type="date" value={from} max={to || undefined} onChange={(event) => { setFrom(event.target.value); setPage(0); }} /></label><label className="text-sm font-semibold">To<input className="field mt-2" type="date" value={to} min={from || undefined} onChange={(event) => { setTo(event.target.value); setPage(0); }} /></label></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{extraFields.map((field) => field && <label key={field.key} className="text-sm font-semibold">{field.label}<select className="field mt-2" value={extra[field.key] || ""} onChange={(event) => { setExtra((current) => ({ ...current, [field.key]: event.target.value })); setPage(0); }}><option value="">All</option>{field.options?.map((option) => <option key={option}>{option}</option>)}</select></label>)}</div>{from && to && from > to && <p role="alert" className="text-sm text-red-700">The end date must be on or after the start date.</p>}</section>
     {error && <p role="alert" className="mb-4 text-red-700">{error}</p>}
-    <div id="request-list" tabIndex={-1} className="panel overflow-x-auto"><table className="data-table min-w-[900px]"><thead><tr><th>Reference</th><th>Requester</th><th>Request</th><th>Details</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id} className="group"><td className="font-bold text-brand-900">#{row.id}</td><td>{row.requester_name}</td><td className="relative max-w-72 truncate" title={row.summary}>{row.summary}<span className="pointer-events-none absolute z-10 hidden rounded bg-brand-900 px-2 py-1 text-xs text-white group-hover:block">{row.summary}</span></td><td className="text-sm">{rowDetails(service, row.answers)}</td><td>{formatDate(row.created_at)}</td><td><StatusBadge status={row.status} /></td><td><button className="font-semibold text-brand-700" onClick={() => http<ServiceRequestDetail>(`/admin/services/${service}/${row.id}`).then(setSelected).catch(() => setError("Preview could not be loaded."))}>Preview details</button></td></tr>)}</tbody></table>{loading && <p role="status" className="p-5 text-muted">Loading requests…</p>}{!loading && !rows.length && !error && <EmptyState>No requests match these filters.</EmptyState>}</div>
+    {success && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
+    <div id="request-list" tabIndex={-1} className="panel overflow-x-auto"><table className="data-table min-w-[900px]"><thead><tr><th>Reference</th><th>Requester</th><th>Request</th><th>Details</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td className="font-bold text-brand-900">#{row.id}</td><td>{row.requester_name}</td><td className="max-w-72 truncate" title={row.summary}>{row.summary}</td><td className="text-sm">{rowDetails(service, row.answers)}</td><td>{formatDate(row.created_at)}</td><td><StatusBadge status={row.status} /></td><td><RequestPreview kind={service} id={row.id} href={`/admin/services/${service}/${row.id}`} onDecided={() => { setSuccess(`Request #${row.id} response saved. Check email status for provider confirmation.`); setRefresh((value) => value + 1); }} /></td></tr>)}</tbody></table>{loading && <p role="status" className="p-5 text-muted">Loading requests…</p>}{!loading && !rows.length && !error && <EmptyState>No requests match these filters.</EmptyState>}</div>
     <div className="mt-5 flex items-center gap-3"><button className="btn btn-secondary" disabled={loading || page === 0} onClick={() => setPage(page - 1)}>Previous</button><span className="text-sm text-muted">Page {page + 1}</span><button className="btn btn-secondary" disabled={loading || rows.length < pageSize} onClick={() => setPage(page + 1)}>Next</button></div>
-    {selected && <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={() => setSelected(null)}><section role="dialog" aria-modal="true" aria-label="Request preview" className="h-full w-full max-w-lg overflow-y-auto bg-white p-6" onClick={(event) => event.stopPropagation()}><button className="btn btn-secondary mb-5" onClick={() => setSelected(null)}>Close</button><h2 className="text-xl font-bold">Request #{selected.id}</h2><p className="mt-2">{selected.requester_name} · {selected.requester_email}</p><div className="mt-4 space-y-3">{Object.entries(selected.answers).map(([key, value]) => <div key={key}><strong className="text-sm">{key}</strong><p>{Array.isArray(value) ? value.join(", ") : String(value)}</p></div>)}</div><Link href={`/admin/services/${service}/${selected.id}`} className="btn btn-primary mt-5">Open full request and decide</Link></section></div>}
   </main>;
 }

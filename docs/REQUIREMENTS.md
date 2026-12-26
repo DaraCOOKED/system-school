@@ -107,6 +107,8 @@ Event transportation and letter processing are optional sections. Archive reques
 
 All three services use the existing two-hour session, CSRF, admin security, and dynamic email configuration. The notification recipient is the stored requester email when `EMAIL_TEST_MODE=false`; test mode redirects to the configured test address as documented above. An admin may retry failed/unconfirmed notifications within the existing conservative retry window.
 
+Quick request previews reuse each module's saved decision workflow. Material requests support Pending -> Approve, Delay or Reject and Delayed -> Approve or Reject. Event, archive and copying requests currently support only final Pending -> Approved or Rejected decisions; a Delay button for these modules would require a confirmed business rule and backend transition. History links are read-only. The preview reads existing detail APIs and never sends a decision on hover.
+
 ## Admin service navigation (24 December 2026)
 
 The sidebar presents Material Overview, Event Support, Archived File Request, and Copying Request as a single-open accordion. The current service opens when an admin follows a dashboard or request-detail link. Each service keeps its existing routes. The three shared service dashboards provide deep links to their overview, request filters, and summary counts. Event Calendar opens the event request submission-date filters. Archive Records and Request History open their service request tables, with decision history available from each request detail.

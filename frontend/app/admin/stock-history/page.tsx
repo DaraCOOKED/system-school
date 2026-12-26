@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { EmptyState, formatDate, PageHeading, StatusBadge } from "@/components/common/ui";
+import { RequestPreview } from "@/components/admin/request-preview";
 import { http } from "@/lib/http";
 
 type Material = { id: number; name: string };
@@ -68,7 +68,7 @@ export default function StockHistoryPage() {
     </section>
     {from && to && from > to && <p role="alert" className="mb-4 text-sm text-red-700">The end date must be on or after the start date.</p>}
     {error && <p role="alert" className="mb-4 text-red-700">{error}</p>}
-    <div className="panel overflow-x-auto"><table className="data-table min-w-[860px]"><thead><tr><th>Movement ID</th><th>Material</th><th>Type</th><th>Qty</th><th>Previous</th><th>New</th><th>Reference</th><th>Date &amp; Time</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td className="font-semibold">SM-{row.id.toString().padStart(4, "0")}</td><td className="font-semibold">{row.material_name}</td><td><StatusBadge status={row.movement_type} /></td><td className={row.quantity_change > 0 ? "font-bold text-emerald-700" : "font-bold text-red-700"}>{row.quantity_change > 0 ? "+" : ""}{row.quantity_change} {row.unit}</td><td>{row.quantity_before}</td><td>{row.quantity_after}</td><td>{row.request_id ? <Link className="font-semibold text-brand-700" href={`/admin/requests/${row.request_id}`}>Request #{row.request_id}</Link> : row.reason || "—"}</td><td>{formatDate(row.created_at)}</td></tr>)}</tbody></table>{!rows.length && !error && !loading && <EmptyState>No stock movements match these filters.</EmptyState>}{loading && <p role="status" className="p-5 text-sm text-muted">Loading movements…</p>}</div>
+    <div className="panel overflow-x-auto"><table className="data-table min-w-[860px]"><thead><tr><th>Movement ID</th><th>Material</th><th>Type</th><th>Qty</th><th>Previous</th><th>New</th><th>Reference</th><th>Date &amp; Time</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td className="font-semibold">SM-{row.id.toString().padStart(4, "0")}</td><td className="font-semibold">{row.material_name}</td><td><StatusBadge status={row.movement_type} /></td><td className={row.quantity_change > 0 ? "font-bold text-emerald-700" : "font-bold text-red-700"}>{row.quantity_change > 0 ? "+" : ""}{row.quantity_change} {row.unit}</td><td>{row.quantity_before}</td><td>{row.quantity_after}</td><td>{row.request_id ? <RequestPreview kind="material" id={row.request_id} href={`/admin/requests/${row.request_id}`} label={`Request #${row.request_id}`} readOnly className="font-semibold text-brand-700" /> : row.reason || "—"}</td><td>{formatDate(row.created_at)}</td></tr>)}</tbody></table>{!rows.length && !error && !loading && <EmptyState>No stock movements match these filters.</EmptyState>}{loading && <p role="status" className="p-5 text-sm text-muted">Loading movements…</p>}</div>
     <div className="mt-5 flex items-center gap-3"><button className="btn btn-secondary" disabled={page === 0 || loading} onClick={() => setPage(page - 1)}>Previous</button><span className="text-sm text-muted">Page {page + 1}</span><button className="btn btn-secondary" disabled={loading || rows.length < pageSize} onClick={() => setPage(page + 1)}>Next</button></div>
   </main>;
 }
