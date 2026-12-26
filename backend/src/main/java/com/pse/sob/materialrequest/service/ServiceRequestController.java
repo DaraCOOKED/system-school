@@ -58,18 +58,28 @@ class ServiceRequestController {
             @RequestParam(required = false) String status, @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String requestType, @RequestParam(required = false) String filingType,
+            @RequestParam(required = false) String academicYear, @RequestParam(required = false) String role,
+            @RequestParam(required = false) String eventType,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventTo,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         forms.get(code);
-        return repository.list(code, filter(status, search, from, to, page, size), page, size);
+        return repository.list(code, filter(status, search, from, to, page, size,
+                requestType, filingType, academicYear, role, eventType, eventFrom, eventTo), page, size);
     }
 
     @GetMapping("/admin/services/{code}/export.xlsx")
     ResponseEntity<byte[]> excel(@PathVariable String code,
             @RequestParam(required = false) String status, @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String requestType, @RequestParam(required = false) String filingType,
+            @RequestParam(required = false) String academicYear, @RequestParam(required = false) String role,
+            @RequestParam(required = false) String eventType) {
         forms.get(code);
-        var data = export.excel(repository.export(code, filter(status, search, from, to, 0, 20)));
+        var data = export.excel(repository.export(code, filter(status, search, from, to, 0, 20,
+                requestType, filingType, academicYear, role, eventType, null, null)));
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
                 "attachment; filename=\"" + code + "-requests.xlsx\"")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -85,11 +95,23 @@ class ServiceRequestController {
     }
 
     private ServiceRequestRepository.Filter filter(String status, String search, LocalDate from, LocalDate to,
-            int page, int size) {
+            int page, int size, String requestType, String filingType, String academicYear, String role,
+            String eventType, LocalDate eventFrom, LocalDate eventTo) {
         if (page < 0 || size < 1 || size > 100 || (search != null && search.length() > 100)
                 || (from != null && to != null && from.isAfter(to))
+                || (eventFrom != null && eventTo != null && eventFrom.isAfter(eventTo))
                 || (status != null && !status.isBlank() && !List.of("PENDING", "APPROVED", "REJECTED").contains(status)))
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid request filter.");
-        return new ServiceRequestRepository.Filter(status, search, from, to);
+        var answers = new LinkedHashMap<String, String>();
+        var candidates = Map.of("requestType", requestType == null ? "" : requestType,
+                "filingType", filingType == null ? "" : filingType,
+                "academicYear", academicYear == null ? "" : academicYear,
+                "role", role == null ? "" : role,
+                "eventType", eventType == null ? "" : eventType);
+        candidates.forEach((key, value) -> { if (!value.isBlank()) {
+            if (value.length() > 100) throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid request filter.");
+            answers.put(key, value);
+        }});
+        return new ServiceRequestRepository.Filter(status, search, from, to, answers, eventFrom, eventTo);
     }
 }

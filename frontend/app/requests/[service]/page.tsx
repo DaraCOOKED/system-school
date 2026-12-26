@@ -51,7 +51,7 @@ export default function ServiceRequestPage() {
       if (section.showFor && !section.showFor.includes(String(answers.requestType ?? ""))) continue;
       if (section.optional && !expanded[section.title]) continue;
       for (const field of section.fields) {
-        if (field.type === "identity" || !visible(field)) continue;
+        if (field.type === "identity" || field.type === "emailIdentity" || !visible(field)) continue;
         const value = answers[field.key];
         if (value !== undefined && value !== "" && !(Array.isArray(value) && !value.length)) active[field.key] = value;
       }
@@ -69,6 +69,7 @@ export default function ServiceRequestPage() {
     const value = answers[field.key] ?? "";
     const common = { id: field.key, name: field.key, required: field.required, disabled: busy };
     if (field.type === "identity") return <RequesterProfile name={user!.fullName} email={user!.email} />;
+    if (field.type === "emailIdentity") return <input id={field.key} className="field mt-2" value={user!.email} readOnly />;
     if (field.type === "textarea") return <textarea {...common} className="field mt-2 min-h-28" maxLength={10000} value={String(value)} onChange={(event) => set(field.key, event.target.value)} />;
     if (field.type === "select") return <select {...common} className="field mt-2" value={String(value)} onChange={(event) => set(field.key, event.target.value)}><option value="">Select an option</option>{field.options?.map((option) => <option key={option}>{option}</option>)}</select>;
     if (field.type === "radio") return <div className="mt-3 space-y-2">{field.options?.map((option) => <label key={option} className="flex items-start gap-3 rounded-lg border border-line p-3 text-sm"><input type="radio" name={field.key} required={field.required} checked={value === option} disabled={busy} onChange={() => set(field.key, option)} className="mt-1" /><span>{option}</span></label>)}</div>;
@@ -85,9 +86,10 @@ export default function ServiceRequestPage() {
         if (section.showFor && !section.showFor.includes(String(answers.requestType ?? ""))) return null;
         const open = !section.optional || Boolean(expanded[section.title]);
         return <section key={section.title} className="rounded-xl border border-line bg-white p-4 sm:p-6"><div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-brand-900">{section.title}</h2>{section.description && <p className="mt-1 text-sm text-muted">{section.description}</p>}</div>{section.optional && <button type="button" aria-expanded={open} onClick={() => setExpanded((current) => ({ ...current, [section.title]: !open }))} className="btn btn-secondary shrink-0 text-sm">{open ? "Skip" : "Add details"}<ChevronDown size={16} className={open ? "rotate-180" : ""} /></button>}</div>
-          {open && <div className="mt-5 grid gap-5 sm:grid-cols-2">{section.fields.filter(visible).map((field) => <div key={field.key} className={field.type === "textarea" || field.type === "radio" || field.type === "checkboxes" || field.type === "identity" ? "sm:col-span-2" : ""}><label htmlFor={field.type === "radio" || field.type === "checkboxes" ? undefined : field.key} className="block text-sm font-semibold text-brand-900">{field.label}{field.required && field.type !== "identity" && <span className="ml-1 text-red-700">*</span>}</label>{control(field)}</div>)}</div>}
+          {open && <div className="mt-5 grid gap-5 sm:grid-cols-2">{section.fields.filter(visible).map((field) => <div key={field.key} className={field.type === "textarea" || field.type === "radio" || field.type === "checkboxes" || field.type === "identity" ? "sm:col-span-2" : ""}><label htmlFor={field.type === "radio" || field.type === "checkboxes" ? undefined : field.key} className="block text-sm font-semibold text-brand-900">{field.label}{field.required && field.type !== "identity" && field.type !== "emailIdentity" && <span className="ml-1 text-red-700">*</span>}</label>{control(field)}</div>)}</div>}
         </section>;
       })}
+      {code === "copying" && <div className="rounded-xl bg-brand-50 p-4 text-sm text-brand-900"><strong>Proposed copying totals</strong><p>Copied sheets: {Number(answers.oneSidedPapers || 0) + Number(answers.twoSidedPapers || 0)} · Printed sides: {Number(answers.oneSidedPapers || 0) + Number(answers.twoSidedPapers || 0) * 2}</p><p className="mt-1 text-muted">These estimates do not deduct inventory.</p></div>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="flex justify-end"><button type="submit" disabled={busy} className="btn btn-primary w-full sm:w-auto sm:min-w-48">{busy ? "Submitting…" : "Submit request"}</button></div>
     </form>

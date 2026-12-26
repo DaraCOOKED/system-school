@@ -12,7 +12,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class ServiceRequestRepository {
     record Requester(long id, String name, String email) {}
-    record Filter(String status, String search, LocalDate from, LocalDate to) {}
+    record Filter(String status, String search, LocalDate from, LocalDate to,
+                  Map<String, String> answers, LocalDate eventFrom, LocalDate eventTo) {}
 
     private final JdbcTemplate jdbc;
     ServiceRequestRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -39,7 +40,7 @@ class ServiceRequestRepository {
         query.parameters().add(size);
         query.parameters().add(page * size);
         return jdbc.queryForList("""
-            SELECT id, service_code, requester_name, summary, status, created_at, decided_at
+            SELECT id, service_code, requester_name, summary, status, created_at, decided_at, answers
             FROM service_requests
             """ + query.where() + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?", query.parameters().toArray());
     }
@@ -47,7 +48,7 @@ class ServiceRequestRepository {
     List<Map<String, Object>> export(String code, Filter filter) {
         var query = filtered(code, filter);
         return jdbc.queryForList("""
-            SELECT id, service_code, requester_name, requester_email, summary, status, created_at, decided_at, decision_reason
+            SELECT id, service_code, requester_name, requester_email, summary, status, created_at, decided_at, decision_reason, answers
             FROM service_requests
             """ + query.where() + " ORDER BY created_at DESC, id DESC", query.parameters().toArray());
     }
@@ -112,15 +113,27 @@ class ServiceRequestRepository {
             conditions.add("status = ?"); parameters.add(filter.status());
         }
         if (filter.search() != null && !filter.search().isBlank()) {
-            conditions.add("(CAST(id AS CHAR) LIKE ? OR LOWER(requester_name) LIKE ? OR LOWER(summary) LIKE ?)");
+            conditions.add("(CAST(id AS CHAR) LIKE ? OR LOWER(requester_name) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(JSON_UNQUOTE(JSON_EXTRACT(answers, '$.section'))) LIKE ? OR LOWER(JSON_UNQUOTE(JSON_EXTRACT(answers, '$.fileTitle'))) LIKE ?)");
             String term = "%" + filter.search().strip().toLowerCase(java.util.Locale.ROOT) + "%";
-            parameters.add(term); parameters.add(term); parameters.add(term);
+            parameters.add(term); parameters.add(term); parameters.add(term); parameters.add(term); parameters.add(term);
         }
         if (filter.from() != null) {
             conditions.add("created_at >= ?"); parameters.add(filter.from().atStartOfDay().minusHours(7));
         }
         if (filter.to() != null) {
             conditions.add("created_at < ?"); parameters.add(filter.to().plusDays(1).atStartOfDay().minusHours(7));
+        }
+        for (var entry : filter.answers().entrySet()) {
+            conditions.add("JSON_UNQUOTE(JSON_EXTRACT(answers, ?)) = ?");
+            parameters.add("$." + entry.getKey()); parameters.add(entry.getValue());
+        }
+        if (filter.eventFrom() != null) {
+            conditions.add("JSON_UNQUOTE(JSON_EXTRACT(answers, '$.eventDate')) >= ?");
+            parameters.add(filter.eventFrom().toString());
+        }
+        if (filter.eventTo() != null) {
+            conditions.add("JSON_UNQUOTE(JSON_EXTRACT(answers, '$.eventDate')) <= ?");
+            parameters.add(filter.eventTo().toString());
         }
         return new Query("WHERE " + String.join(" AND ", conditions), parameters);
     }

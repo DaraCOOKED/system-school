@@ -3,86 +3,30 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock3, Download, Search, XCircle } from "lucide-react";
 import { EmptyState, formatDate, PageHeading, StatusBadge } from "@/components/common/ui";
-import { getForm, isServiceCode, type ServiceForm, type ServiceRequestRow, type ServiceSummary } from "@/features/services/api";
+import { isServiceCode, type ServiceRequestRow, type ServiceSummary } from "@/features/services/api";
 import { http } from "@/lib/http";
 
-const pageSize = 20;
+type Metrics = { upcoming?: { id: number; event_date: string; venue: string; summary: string }[]; documents?: { label: string; total: number }[]; quantities?: { originals: number; single_sided: number; double_sided: number } };
 
-export default function ServiceDashboardPage() {
+export default function ServiceOverviewPage() {
   const { service } = useParams<{ service: string }>();
-  const [form, setForm] = useState<ServiceForm | null>(null);
   const [summary, setSummary] = useState<ServiceSummary | null>(null);
-  const [rows, setRows] = useState<ServiceRequestRow[]>([]);
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState(false);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [recent, setRecent] = useState<ServiceRequestRow[]>([]);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    // A bookmarked section may be mounted after the admin layout finishes loading.
-    const section = window.location.hash.slice(1);
-    if (section) document.getElementById(section)?.scrollIntoView();
-  }, [service]);
-
   useEffect(() => {
     if (!isServiceCode(service)) return;
-    let active = true;
-    Promise.all([getForm(service), http<ServiceSummary>(`/admin/services/${service}/summary`)])
-      .then(([definition, totals]) => { if (active) { setForm(definition); setSummary(totals); } })
-      .catch(() => { if (active) setError("Service dashboard could not be loaded."); });
-    return () => { active = false; };
+    Promise.all([http<ServiceSummary>(`/admin/services/${service}/summary`), http<Metrics>(`/admin/services/${service}/analytics`), http<ServiceRequestRow[]>(`/admin/services/${service}?size=5`)]).then(([totals, data, rows]) => { setSummary(totals); setMetrics(data); setRecent(rows); }).catch(() => setError("Overview could not be loaded."));
   }, [service]);
-
-  useEffect(() => {
-    if (!isServiceCode(service) || from && to && from > to) return;
-    let active = true;
-    const timer = window.setTimeout(() => {
-      setLoading(true); setError("");
-      http<ServiceRequestRow[]>(`/admin/services/${service}?${filters(true)}`)
-        .then((data) => { if (active) setRows(data); })
-        .catch(() => { if (active) setError("Requests could not be loaded."); })
-        .finally(() => { if (active) setLoading(false); });
-    }, search ? 300 : 0);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [service, status, search, from, to, page]);
-
-  function filters(paginated: boolean) {
-    const params = new URLSearchParams();
-    if (status) params.set("status", status);
-    if (search.trim()) params.set("search", search.trim());
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
-    if (paginated) { params.set("page", String(page)); params.set("size", String(pageSize)); }
-    return params;
-  }
-
-  async function download() {
-    if (!isServiceCode(service)) return;
-    setExporting(true); setError("");
-    try {
-      const response = await fetch(`/api/admin/services/${service}/export.xlsx?${filters(false)}`, { credentials: "same-origin" });
-      if (!response.ok) throw Error("Export failed.");
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a"); link.href = url; link.download = `${service}-requests.xlsx`; link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch { setError("Excel export could not be downloaded."); }
-    finally { setExporting(false); }
-  }
-
-  if (!isServiceCode(service)) return <main><PageHeading title="Service not found" /><Link href="/admin" className="btn btn-secondary">Back to dashboard</Link></main>;
-  const stats = [["Total requests", summary?.total ?? "—", Search], ["Pending", summary?.pending ?? "—", Clock3], ["Approved", summary?.approved ?? "—", CheckCircle2], ["Rejected", summary?.rejected ?? "—", XCircle]] as const;
-  return <main id="overview" tabIndex={-1}>
-    <PageHeading title={form?.title ?? "Request service"} description="Review and respond to submitted requests." action={<button className="btn btn-secondary" disabled={exporting || loading || !form} onClick={download}><Download size={17} />{exporting ? "Exporting…" : "Export Excel"}</button>} />
-    <div id="reports" tabIndex={-1} className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map(([label, value, Icon]) => <div key={label} className="panel panel-pad flex items-center gap-4"><span className="grid size-11 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon size={21} /></span><div><p className="text-sm text-muted">{label}</p><p className="text-2xl font-bold text-brand-900">{value}</p></div></div>)}</div>
-    <section id="requests" tabIndex={-1} className="panel mb-5 space-y-4 p-4" aria-label="Request filters"><div className="flex flex-wrap gap-2">{[["", "All"], ["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"]].map(([key, label]) => <button type="button" key={key} aria-pressed={status === key} className={`btn text-sm ${status === key ? "btn-primary" : "btn-secondary"}`} onClick={() => { setStatus(key); setPage(0); }}>{label}</button>)}</div><div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_170px_170px]"><label className="text-sm font-semibold">Search<input className="field mt-2" placeholder="ID, requester or summary" maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label><label id="request-dates" tabIndex={-1} className="text-sm font-semibold">From<input className="field mt-2" type="date" value={from} max={to || undefined} onChange={(event) => { setFrom(event.target.value); setPage(0); }} /></label><label className="text-sm font-semibold">To<input className="field mt-2" type="date" value={to} min={from || undefined} onChange={(event) => { setTo(event.target.value); setPage(0); }} /></label></div>{from && to && from > to && <p role="alert" className="text-sm text-red-700">The end date must be on or after the start date.</p>}</section>
-    {error && <p role="alert" className="mb-4 text-red-700">{error}</p>}
-    <div id="request-list" tabIndex={-1} className="panel overflow-x-auto"><table className="data-table min-w-[760px]"><thead><tr><th>Reference</th><th>Requester</th><th>Request</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td className="font-bold text-brand-900">#{row.id}</td><td>{row.requester_name}</td><td className="max-w-72 truncate" title={row.summary}>{row.summary}</td><td>{formatDate(row.created_at)}</td><td><StatusBadge status={row.status} /></td><td><Link className="font-semibold text-brand-700" href={`/admin/services/${service}/${row.id}`}>View details</Link></td></tr>)}</tbody></table>{loading && <p role="status" className="p-5 text-muted">Loading requests…</p>}{!loading && !rows.length && !error && <EmptyState>No requests match these filters.</EmptyState>}</div>
-    <div className="mt-5 flex items-center gap-3"><button className="btn btn-secondary" disabled={loading || page === 0} onClick={() => setPage(page - 1)}>Previous</button><span className="text-sm text-muted">Page {page + 1}</span><button className="btn btn-secondary" disabled={loading || rows.length < pageSize} onClick={() => setPage(page + 1)}>Next</button></div>
+  if (!isServiceCode(service)) return <PageHeading title="Service not found" />;
+  const title = service === "event-support" ? "Event Support" : service === "archived-files" ? "Archived File Request" : "Copying Request";
+  return <main><PageHeading title={`${title} Overview`} description="Current activity from saved requests." />
+    {error && <p role="alert" className="mb-5 text-red-700">{error}</p>}
+    <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{([["Total requests", summary?.total], ["Pending", summary?.pending], ["Approved", summary?.approved], ["Rejected", summary?.rejected]] as const).map(([label, value]) => <div className="panel panel-pad" key={label}><p className="text-sm text-muted">{label}</p><p className="mt-2 text-3xl font-bold text-brand-900">{value ?? "—"}</p></div>)}</div>
+    {service === "event-support" && <section className="panel panel-pad mb-6"><h2 className="text-lg font-bold text-brand-900">Upcoming approved events</h2>{metrics?.upcoming?.length ? <ul className="mt-4 space-y-3">{metrics.upcoming.map((event) => <li key={event.id} className="border-b border-line pb-3"><Link className="font-semibold text-brand-700" href={`/admin/services/${service}/${event.id}`}>{event.summary}</Link><span className="ml-2 text-sm text-muted">{event.event_date} · {event.venue || "Venue not recorded"}</span></li>)}</ul> : <EmptyState>No upcoming approved events.</EmptyState>}</section>}
+    {service === "archived-files" && <section className="panel panel-pad mb-6"><h2 className="text-lg font-bold text-brand-900">Document states</h2><div className="mt-4 flex flex-wrap gap-4">{["STORED", "RETRIEVED", "DISPOSED"].map((state) => <div className="rounded-lg bg-brand-50 p-4" key={state}><p className="text-sm">{state}</p><strong className="text-2xl">{metrics?.documents?.find((item) => item.label === state)?.total ?? 0}</strong></div>)}</div><Link href={`/admin/services/${service}/files`} className="mt-4 inline-block font-semibold text-brand-700">Manage files →</Link></section>}
+    {service === "copying" && <section className="panel panel-pad mb-6"><h2 className="text-lg font-bold text-brand-900">Recorded paper quantities</h2><div className="mt-4 grid gap-4 sm:grid-cols-3">{[["Original papers", metrics?.quantities?.originals], ["Single-sided", metrics?.quantities?.single_sided], ["Double-sided", metrics?.quantities?.double_sided]].map(([label, value]) => <div key={label} className="rounded-lg bg-brand-50 p-4"><p className="text-sm">{label}</p><strong className="text-2xl">{value ?? "—"}</strong></div>)}</div></section>}
+    <section className="panel panel-pad"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-brand-900">Recent requests</h2><Link href={`/admin/services/${service}/requests`} className="font-semibold text-brand-700">View requests →</Link></div>{recent.length ? <ul className="mt-4 divide-y divide-line">{recent.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><Link href={`/admin/services/${service}/${row.id}`} className="font-semibold text-brand-700">{row.summary}</Link><p className="text-sm text-muted">{row.requester_name} · {formatDate(row.created_at)}</p></div><StatusBadge status={row.status} /></li>)}</ul> : <EmptyState>No requests yet.</EmptyState>}</section>
   </main>;
 }

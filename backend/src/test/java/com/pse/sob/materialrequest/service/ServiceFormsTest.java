@@ -18,11 +18,12 @@ class ServiceFormsTest {
         var event = forms.get("event-support");
         var answers = forms.clean(event, Map.of("requesterName", "Spoofed",
                 "eventType", "Conference", "eventPurpose", "Networking",
-                "eventDetails", "Tomorrow, room 1, 20 participants"), "Actual Requester");
+                "eventDate", "2026-12-28", "eventTime", "09:00", "eventVenue", "Room 1",
+                "eventParticipants", "20", "transportNeeded", "No"), "Actual Requester");
         assertThat(answers.get("requesterName")).isEqualTo("Actual Requester");
         assertThatThrownBy(() -> forms.clean(event, Map.of("eventType", "Conference",
                 "eventPurpose", "Networking"), "Actual Requester"))
-                .isInstanceOf(BusinessException.class).hasMessageContaining("Event Details");
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Event date");
     }
 
     @Test

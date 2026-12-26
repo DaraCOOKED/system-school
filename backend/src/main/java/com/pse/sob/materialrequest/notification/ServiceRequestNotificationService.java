@@ -77,7 +77,7 @@ public class ServiceRequestNotificationService {
     private Claim claim(long requestId) {
         var rows = jdbc.queryForList("""
             SELECT n.*, r.service_code, r.requester_name, r.summary, r.status AS decision,
-                   r.decision_reason FROM service_request_notifications n
+                   r.decision_reason, r.answers FROM service_request_notifications n
             JOIN service_requests r ON r.id = n.request_id WHERE n.request_id = ? FOR UPDATE
             """, requestId);
         if (rows.isEmpty() || settings.mode.equals("LOG")) return null;
@@ -113,8 +113,15 @@ public class ServiceRequestNotificationService {
         String subject = service + " Request " + (decision.equals("APPROVED") ? "Approved" : "Rejected");
         String reference = com.pse.sob.materialrequest.service.ServiceRequestService.reference((String) notice.get("service_code"), requestId);
         String reason = notice.get("decision_reason") == null ? "" : (String) notice.get("decision_reason");
+        String scheduledDate = "";
+        if ("event-support".equals(notice.get("service_code"))) {
+            var answers = json.readTree((String) notice.get("answers"));
+            scheduledDate = answers.path("eventDate").asText("");
+        }
         String text = "Dear " + notice.get("requester_name") + ",\n\nYour " + service + " request (" + reference + ") has been "
-                + decision.toLowerCase(java.util.Locale.ROOT) + ".\n" + (reason.isBlank() ? "" : "Response: " + reason + "\n")
+                + decision.toLowerCase(java.util.Locale.ROOT) + ".\n"
+                + (scheduledDate.isBlank() ? "" : "Event date: " + scheduledDate + "\n")
+                + (reason.isBlank() ? "" : "Response: " + reason + "\n")
                 + "\nSchool of Business Administration";
         String logo = settings.mode.equals("SMTP")
                 ? "<img src=\"cid:pse-logo\" alt=\"PSE Institute\" width=\"120\" style=\"display:block\">"
@@ -126,6 +133,7 @@ public class ServiceRequestNotificationService {
                 + HtmlUtils.htmlEscape(service) + " request <strong>" + HtmlUtils.htmlEscape(reference)
                 + "</strong> has been <strong>" + HtmlUtils.htmlEscape(decision.toLowerCase(java.util.Locale.ROOT))
                 + "</strong>.</p><p>" + HtmlUtils.htmlEscape((String) notice.get("summary")) + "</p>"
+                + (scheduledDate.isBlank() ? "" : "<p><strong>Event date:</strong> " + HtmlUtils.htmlEscape(scheduledDate) + "</p>")
                 + (reason.isBlank() ? "" : "<p><strong>Response:</strong> " + HtmlUtils.htmlEscape(reason) + "</p>")
                 + "<p>School of Business Administration</p></div></div>";
         return json.writeValueAsString(Map.of("from", settings.from,

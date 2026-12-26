@@ -43,6 +43,10 @@ public class ServiceForms {
     }
 
     public Map<String, Object> clean(Form form, Map<String, Object> submitted, String requesterName) {
+        return clean(form, submitted, requesterName, "");
+    }
+
+    public Map<String, Object> clean(Form form, Map<String, Object> submitted, String requesterName, String requesterEmail) {
         if (submitted == null) throw invalid("Answers are required.");
         if (submitted.size() > 40) throw invalid("Too many answers.");
         var result = new LinkedHashMap<String, Object>();
@@ -53,6 +57,10 @@ public class ServiceForms {
                 if (field.visibleWhenKey() != null && !visible(field, submitted)) continue;
                 if (field.type().equals("identity")) {
                     result.put(field.key(), requesterName);
+                    continue;
+                }
+                if (field.type().equals("emailIdentity")) {
+                    result.put(field.key(), requesterEmail);
                     continue;
                 }
                 Object raw = submitted.get(field.key());
@@ -101,7 +109,7 @@ public class ServiceForms {
         }
         for (var key : submitted.keySet()) {
             if (!result.containsKey(key) && submitted.get(key) != null && !submitted.get(key).equals("")
-                    && !submitted.get(key).equals(List.of()) && !key.equals("requesterName")) {
+                    && !submitted.get(key).equals(List.of()) && !List.of("requesterName", "requesterEmail").contains(key)) {
                 throw invalid("Answer does not apply to this request: " + key);
             }
         }

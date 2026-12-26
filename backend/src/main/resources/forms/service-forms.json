@@ -4,29 +4,219 @@
     "title": "SoB ADMIN - EVENT SUPPORT REQUEST",
     "description": "For any supports needed when you are going to conduct any event such as conference, workshop, study visit, or trip. Feel free to fill in this form to let Admin knows your requisition.",
     "sections": [
-      {"title":"Requester", "fields":[
-        {"key":"requesterName","label":"Requester's name","type":"identity","required":true}
-      ]},
-      {"title":"INFORMATION OF THE EVENT", "fields":[
-        {"key":"eventType","label":"I. Types of your event:","type":"select","required":true,"options":["Conference","Company Visit","Panel Discussion","Trip","Meeting","Extra activity"]},
-        {"key":"eventPurpose","label":"II. Event's Purposes","type":"textarea","required":true},
-        {"key":"eventDetails","label":"III. Event Details (Date, Time, Venue, and number of participants)","type":"textarea","required":true}
-      ]},
-      {"title":"Do you need Transportation?", "description":"IF you do NOT need any transportation, please pass to NEXT section.","optional":true,"fields":[
-        {"key":"departureDate","label":"1. Your departure date:","type":"date","required":false},
-        {"key":"departureTime","label":"2. Your departure time (from school to destination):","type":"time","required":false},
-        {"key":"returnTime","label":"3. Your departure time (from destination back to school):","type":"time","required":false},
-        {"key":"destination","label":"4. Your destination: It would be useful for Admin, if you could attach the address's link here. If no need transportation, please write any rooms that you will use for this event.","type":"text","required":false},
-        {"key":"participants","label":"5. Number of participants: Both student and staff","type":"number","required":false}
-      ]},
-      {"title":"Do you need any doc processes like proposal letter and/or appreciation letter?", "description":"IF you do NOT need any letters' processing, please pass to NEXT section.","optional":true,"fields":[
-        {"key":"letterProcess","label":"1. LETTER PROCESS?","type":"checkboxes","required":false,"options":["Appreciation Letter (=> Please write some information in next questions)","Proposal Letter (=> Admin will individual to you for further information)","Other"]},
-        {"key":"letterOther","label":"Other","type":"text","required":false,"visibleWhenKey":"letterProcess","visibleWhenValue":"Other"},
-        {"key":"appreciationDetails","label":"2. About appreciation letter. Please let Admin knows of official info: guest's initial (Mr. Mrs. Ms.), guest's full name, guest's position, guest's company, and topic (if you have any)","type":"text","required":false}
-      ]},
-      {"title":"If you have other requirement needs or orders, please write here.","fields":[
-        {"key":"otherRequests","label":"OTHER SUGGESTION OR REQUESTS:","type":"textarea","required":false}
-      ]}
+      {
+        "title": "Requester",
+        "fields": [
+          {
+            "key": "requesterName",
+            "label": "Requester's name",
+            "type": "identity",
+            "required": true
+          }
+        ]
+      },
+      {
+        "title": "INFORMATION OF THE EVENT",
+        "fields": [
+          {
+            "key": "eventType",
+            "label": "I. Types of your event:",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Conference",
+              "Company Visit",
+              "Panel Discussion",
+              "Trip",
+              "Meeting",
+              "Extra activity"
+            ]
+          },
+          {
+            "key": "eventPurpose",
+            "label": "II. Event's Purposes",
+            "type": "textarea",
+            "required": true
+          },
+          {
+            "key": "eventDate",
+            "label": "Event date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "eventTime",
+            "label": "Event time",
+            "type": "time",
+            "required": true
+          },
+          {
+            "key": "eventVenue",
+            "label": "Event venue",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "eventParticipants",
+            "label": "Number of participants",
+            "type": "number",
+            "required": true
+          }
+        ]
+      },
+      {
+        "title": "Transportation support",
+        "fields": [
+          {
+            "key": "transportNeeded",
+            "label": "Do you need transportation?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Yes",
+              "No"
+            ]
+          },
+          {
+            "key": "departureDate",
+            "label": "Departure date",
+            "type": "date",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "Yes"
+          },
+          {
+            "key": "departureTime",
+            "label": "Departure time from school to destination",
+            "type": "time",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "Yes"
+          },
+          {
+            "key": "returnTime",
+            "label": "Departure time from destination back to school",
+            "type": "time",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "Yes"
+          },
+          {
+            "key": "destination",
+            "label": "Destination",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "Yes"
+          },
+          {
+            "key": "destinationLink",
+            "label": "Address link (optional)",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "Yes"
+          },
+          {
+            "key": "participants",
+            "label": "Participants (students and staff)",
+            "type": "number",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "Yes"
+          },
+          {
+            "key": "eventRoom",
+            "label": "Room used for the event (optional)",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "transportNeeded",
+            "visibleWhenValue": "No"
+          }
+        ]
+      },
+      {
+        "title": "Document processing",
+        "description": "Skip this section if no letter support is needed. Admin will contact you for proposal letter details.",
+        "optional": true,
+        "fields": [
+          {
+            "key": "letterProcess",
+            "label": "Letters requested",
+            "type": "checkboxes",
+            "required": false,
+            "options": [
+              "Appreciation Letter",
+              "Proposal Letter",
+              "Other"
+            ]
+          },
+          {
+            "key": "letterOther",
+            "label": "Other letter support",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "letterProcess",
+            "visibleWhenValue": "Other"
+          },
+          {
+            "key": "guestTitle",
+            "label": "Guest's title",
+            "type": "select",
+            "required": false,
+            "visibleWhenKey": "letterProcess",
+            "visibleWhenValue": "Appreciation Letter",
+            "options": [
+              "Mr.",
+              "Mrs.",
+              "Ms."
+            ]
+          },
+          {
+            "key": "guestName",
+            "label": "Guest's full name",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "letterProcess",
+            "visibleWhenValue": "Appreciation Letter"
+          },
+          {
+            "key": "guestPosition",
+            "label": "Guest's position",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "letterProcess",
+            "visibleWhenValue": "Appreciation Letter"
+          },
+          {
+            "key": "guestCompany",
+            "label": "Guest's company",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "letterProcess",
+            "visibleWhenValue": "Appreciation Letter"
+          },
+          {
+            "key": "guestTopic",
+            "label": "Topic (if applicable)",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "letterProcess",
+            "visibleWhenValue": "Appreciation Letter"
+          }
+        ]
+      },
+      {
+        "title": "If you have other requirement needs or orders, please write here.",
+        "fields": [
+          {
+            "key": "otherRequests",
+            "label": "OTHER SUGGESTION OR REQUESTS:",
+            "type": "textarea",
+            "required": false
+          }
+        ]
+      }
     ]
   },
   {
@@ -34,53 +224,352 @@
     "title": "SoB - Archived File Request Form (IN & OUT)",
     "description": "This form is used to request the storage of documents in and the retrieval of documents from SoB-Archived File Room (OBK1-015) within a period of five (5) years. After 5 Years, it will be discarded by Admin of SoB.",
     "sections": [
-      {"title":"Request information","fields":[
-        {"key":"requestType","label":"REQUEST TYPE","type":"select","required":true,"options":["Doc. IN - Storing archived files","Doc. OUT - Retrieving archived files","Doc. RETURNED - Returning back to storage room","Doc. DISPOSAL - Documents for Disposal"]},
-        {"key":"requesterName","label":"Requester Name","type":"identity","required":true},
-        {"key":"role","label":"Please select your role.","type":"select","required":true,"options":["Academic Officer","TTL","Instructor","SAO","Admin","LSO"]},
-        {"key":"filingType","label":"Filing Type","type":"select","required":true,"options":["Examination","Document for AO","Document for SAO","Document for ADMIN","Document for LSO","Document for DISPOSAL"]}
-      ]},
-      {"title":"I. Doc. IN - [Storing - Detailed Information Request]","showFor":["Doc. IN - Storing archived files","Doc. DISPOSAL - Documents for Disposal"],"fields":[
-        {"key":"fileTitle","label":"1. Document / File Title","type":"text","required":true},
-        {"key":"academicYear","label":"2. This Academic Year","type":"select","required":true,"options":["AY2024-2025","AY2025-2026","AY2026-2027","AY2027-2028","AY2028-2029","AY2029-2030"]},
-        {"key":"boxCount","label":"3. Number of file(s) / boxes","type":"number","required":true},
-        {"key":"storingDate","label":"4. Storing Date","type":"datetime-local","required":true},
-        {"key":"remarks","label":"5. Other remarks or suggestions.","type":"textarea","required":true},
-        {"key":"declaration","label":"DECLARATION","type":"radio","required":true,"options":["I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when stored them..","I confirm that the information provided above is accurate and understand that all thess files are for disposal (unused anymore)."]}
-      ]},
-      {"title":"II. Doc. OUT [Retrieval - Detailed Information Request]","showFor":["Doc. OUT - Retrieving archived files"],"fields":[
-        {"key":"referenceNumber","label":"1. Reference Number on the file(s) [It was been marked by ADMIN; please find it on your filing's cover.]","type":"text","required":true},
-        {"key":"academicYear","label":"2. Academic Year [for archived file(s)]","type":"select","required":true,"options":["AY2024-2025","AY2025-2026","AY2026-2027","AY2028-2029","AY2027-2028","AY2029-2030"]},
-        {"key":"boxCount","label":"3. Number of file(s) / boxes that you may take out.","type":"number","required":true},
-        {"key":"expectedStoringDate","label":"4. Expected Storing Date","type":"date","required":true},
-        {"key":"expectedReturningDate","label":"5. Expected Returning Date","type":"date","required":true},
-        {"key":"takingOutDate","label":"6. Taking Out Date","type":"datetime-local","required":true},
-        {"key":"remarks","label":"7. Other remarks or suggestions.","type":"textarea","required":true},
-        {"key":"declaration","label":"DECLARATION","type":"radio","required":true,"options":["I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when retrieved."]}
-      ]},
-      {"title":"III. Doc. RETURNED - [Returning - Detailed Information Request]","showFor":["Doc. RETURNED - Returning back to storage room"],"fields":[
-        {"key":"referenceNumber","label":"1. Reference Number on the file(s) [It was been marked by ADMIN; please find it on your filing's cover.]","type":"text","required":true},
-        {"key":"expectedTakingOutDate","label":"2. Expected Taking Out Date","type":"date","required":true},
-        {"key":"returningBackDate","label":"3. Returning Back Date","type":"datetime-local","required":true},
-        {"key":"remarks","label":"4. Other remarks or suggestions.","type":"textarea","required":true},
-        {"key":"declaration","label":"DECLARATION","type":"radio","required":true,"options":["I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when returned."]}
-      ]}
+      {
+        "title": "Request information",
+        "fields": [
+          {
+            "key": "requesterEmail",
+            "label": "Email",
+            "type": "emailIdentity",
+            "required": true
+          },
+          {
+            "key": "requestType",
+            "label": "REQUEST TYPE",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Doc. IN - Storing archived files",
+              "Doc. OUT - Retrieving archived files",
+              "Doc. RETURNED - Returning back to storage room",
+              "Doc. DISPOSAL - Documents for Disposal"
+            ]
+          },
+          {
+            "key": "requesterName",
+            "label": "Requester Name",
+            "type": "identity",
+            "required": true
+          },
+          {
+            "key": "role",
+            "label": "Please select your role.",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Academic Officer",
+              "TTL",
+              "Instructor",
+              "SAO",
+              "Admin",
+              "LSO"
+            ]
+          },
+          {
+            "key": "filingType",
+            "label": "Filing Type",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Examination",
+              "Document for AO",
+              "Document for SAO",
+              "Document for ADMIN",
+              "Document for LSO",
+              "Document for DISPOSAL"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "I. Doc. IN - [Storing - Detailed Information Request]",
+        "showFor": [
+          "Doc. IN - Storing archived files"
+        ],
+        "fields": [
+          {
+            "key": "fileTitle",
+            "label": "1. Document / File Title",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "academicYear",
+            "label": "2. This Academic Year",
+            "type": "select",
+            "required": true,
+            "options": [
+              "AY2024-2025",
+              "AY2025-2026",
+              "AY2026-2027",
+              "AY2027-2028",
+              "AY2028-2029",
+              "AY2029-2030"
+            ]
+          },
+          {
+            "key": "boxCount",
+            "label": "3. Number of file(s) / boxes",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "storingDate",
+            "label": "4. Storing Date",
+            "type": "datetime-local",
+            "required": true
+          },
+          {
+            "key": "remarks",
+            "label": "5. Other remarks or suggestions.",
+            "type": "textarea",
+            "required": true
+          },
+          {
+            "key": "declaration",
+            "label": "DECLARATION",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when stored them.."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "II. Doc. OUT [Retrieval - Detailed Information Request]",
+        "showFor": [
+          "Doc. OUT - Retrieving archived files"
+        ],
+        "fields": [
+          {
+            "key": "referenceNumber",
+            "label": "1. Reference Number on the file(s) [It was been marked by ADMIN; please find it on your filing's cover.]",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "academicYear",
+            "label": "2. Academic Year [for archived file(s)]",
+            "type": "select",
+            "required": true,
+            "options": [
+              "AY2024-2025",
+              "AY2025-2026",
+              "AY2026-2027",
+              "AY2028-2029",
+              "AY2027-2028",
+              "AY2029-2030"
+            ]
+          },
+          {
+            "key": "boxCount",
+            "label": "3. Number of file(s) / boxes that you may take out.",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "expectedStoringDate",
+            "label": "4. Expected Storing Date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "expectedReturningDate",
+            "label": "5. Expected Returning Date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "takingOutDate",
+            "label": "6. Taking Out Date",
+            "type": "datetime-local",
+            "required": true
+          },
+          {
+            "key": "remarks",
+            "label": "7. Other remarks or suggestions.",
+            "type": "textarea",
+            "required": true
+          },
+          {
+            "key": "declaration",
+            "label": "DECLARATION",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when retrieved."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "III. Doc. RETURNED - [Returning - Detailed Information Request]",
+        "showFor": [
+          "Doc. RETURNED - Returning back to storage room"
+        ],
+        "fields": [
+          {
+            "key": "referenceNumber",
+            "label": "1. Reference Number on the file(s) [It was been marked by ADMIN; please find it on your filing's cover.]",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "expectedTakingOutDate",
+            "label": "2. Expected Taking Out Date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "returningBackDate",
+            "label": "3. Returning Back Date",
+            "type": "datetime-local",
+            "required": true
+          },
+          {
+            "key": "remarks",
+            "label": "4. Other remarks or suggestions.",
+            "type": "textarea",
+            "required": true
+          },
+          {
+            "key": "declaration",
+            "label": "DECLARATION",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when returned."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "IV. Doc. DISPOSAL - [Disposal - Detailed Information Request]",
+        "showFor": [
+          "Doc. DISPOSAL - Documents for Disposal"
+        ],
+        "fields": [
+          {
+            "key": "fileTitle",
+            "label": "1. Document / File Title",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "academicYear",
+            "label": "2. This Academic Year",
+            "type": "select",
+            "required": true,
+            "options": [
+              "AY2024-2025",
+              "AY2025-2026",
+              "AY2026-2027",
+              "AY2027-2028",
+              "AY2028-2029",
+              "AY2029-2030"
+            ]
+          },
+          {
+            "key": "boxCount",
+            "label": "3. Number of file(s) / boxes",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "storingDate",
+            "label": "4. Storing Date",
+            "type": "datetime-local",
+            "required": true
+          },
+          {
+            "key": "remarks",
+            "label": "5. Other remarks or suggestions.",
+            "type": "textarea",
+            "required": true
+          },
+          {
+            "key": "declaration",
+            "label": "DECLARATION",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I confirm that the information provided above is accurate and understand that all thess files are for disposal (unused anymore)."
+            ]
+          }
+        ]
+      }
     ]
   },
   {
-    "code":"copying",
-    "title":"Copying Request",
-    "sections":[
-      {"title":"Copying request information","fields":[
-        {"key":"requesterName","label":"1. Requestor's name","type":"identity","required":true},
-        {"key":"role","label":"2. You are:","type":"select","required":true,"options":["Student","Teaching staff","Non-teaching staff"]},
-        {"key":"studentClass","label":"2.1 If you are a student, Please write your class.","type":"text","required":false,"visibleWhenKey":"role","visibleWhenValue":"Student"},
-        {"key":"section","label":"3. Your section (SoB or FS, or Any department)","type":"select","required":true,"options":["SoB","FS","Other"]},
-        {"key":"originalPapers","label":"4. Total papers of your original document.","type":"number","required":true},
-        {"key":"oneSidedPapers","label":"4.1/ Please record the total papers for 1 side's paper after copied. If don't have any, put 0.","type":"number","required":true},
-        {"key":"twoSidedPapers","label":"4.2/ Please record the total papers for 2 sides' papers after copied. If don't have any, put 0.","type":"number","required":true},
-        {"key":"documentType","label":"5. Type of your document (title and teacher's name).","type":"text","required":true}
-      ]}
+    "code": "copying",
+    "title": "Copying Request",
+    "sections": [
+      {
+        "title": "Copying request information",
+        "fields": [
+          {
+            "key": "requesterName",
+            "label": "1. Requestor's name",
+            "type": "identity",
+            "required": true
+          },
+          {
+            "key": "role",
+            "label": "2. You are:",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Student",
+              "Teaching staff",
+              "Non-teaching staff"
+            ]
+          },
+          {
+            "key": "studentClass",
+            "label": "2.1 If you are a student, Please write your class.",
+            "type": "text",
+            "required": false,
+            "visibleWhenKey": "role",
+            "visibleWhenValue": "Student"
+          },
+          {
+            "key": "section",
+            "label": "3. Your section (SoB or FS, or Any department)",
+            "type": "select",
+            "required": true,
+            "options": [
+              "SoB",
+              "FS",
+              "Other"
+            ]
+          },
+          {
+            "key": "originalPapers",
+            "label": "4. Total papers of your original document.",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "oneSidedPapers",
+            "label": "4.1/ Please record the total papers for 1 side's paper after copied. If don't have any, put 0.",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "twoSidedPapers",
+            "label": "4.2/ Please record the total papers for 2 sides' papers after copied. If don't have any, put 0.",
+            "type": "number",
+            "required": true
+          },
+          {
+            "key": "documentType",
+            "label": "5. Type of your document (title and teacher's name).",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
     ]
   }
 ]

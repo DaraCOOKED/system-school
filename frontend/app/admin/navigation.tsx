@@ -28,7 +28,7 @@ function serviceMenu(
   label: string,
   icon: LucideIcon,
   requestsLabel: string,
-  extraLink: Pick<NavItem, "label" | "icon" | "fragment" | "title">,
+  extraLinks: Pick<NavItem, "label" | "icon" | "path">[],
 ): ServiceMenu {
   const path = `/admin/services/${id}`;
   return {
@@ -36,10 +36,10 @@ function serviceMenu(
     label,
     icon,
     links: [
-      { path, fragment: "#overview", label: "Overview", icon: LayoutDashboard },
-      { path, fragment: "#requests", label: requestsLabel, icon: ClipboardList, matchDetails: true },
-      { path, ...extraLink },
-      { path, fragment: "#reports", label: "Reports & Analytics", icon: ChartColumn },
+      { path, label: "Overview", icon: LayoutDashboard },
+      { path: `${path}/requests`, label: requestsLabel, icon: ClipboardList, matchDetails: true },
+      ...extraLinks,
+      { path: `${path}/reports`, label: "Reports & Analytics", icon: ChartColumn },
     ],
   };
 }
@@ -58,19 +58,22 @@ const serviceMenus: ServiceMenu[] = [
       { path: "/admin/reports", label: "Reports & Analytics", icon: ChartColumn },
     ],
   },
-  serviceMenu("event-support", "Event Support", CalendarDays, "Event Requests", {
-    fragment: "#request-dates", label: "Event Calendar", icon: CalendarDays, title: "Filter event requests by submission date",
-  }),
-  serviceMenu("archived-files", "Archived File Request", Archive, "File Requests", {
-    fragment: "#request-list", label: "Archive Records", icon: Archive,
-  }),
-  serviceMenu("copying", "Copying Request", Copy, "Copying Requests", {
-    fragment: "#request-list", label: "Request History", icon: History, title: "Open a request to view its decision history",
-  }),
+  serviceMenu("event-support", "Event Support", CalendarDays, "Event Requests", [
+    { path: "/admin/services/event-support/calendar", label: "Event Calendar", icon: CalendarDays },
+  ]),
+  serviceMenu("archived-files", "Archived File Request", Archive, "File Requests", [
+    { path: "/admin/services/archived-files/files", label: "File Management", icon: Archive },
+    { path: "/admin/services/archived-files/history", label: "File History", icon: History },
+  ]),
+  serviceMenu("copying", "Copying Request", Copy, "Copying Requests", [
+    { path: "/admin/services/copying/history", label: "Copying History", icon: History },
+  ]),
 ];
 
 function matchesPath(item: NavItem, path: string) {
-  return item.path === path || (item.matchDetails && path.startsWith(`${item.path}/`));
+  return item.path === path || Boolean(item.matchDetails && (path.startsWith(`${item.path}/`)
+    || item.path.endsWith("/requests") && path.startsWith(item.path.slice(0, -"requests".length))
+      && /^\d+$/.test(path.slice(item.path.length - "requests".length))));
 }
 
 function subscribeToFragment(onChange: () => void) {

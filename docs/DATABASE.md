@@ -30,3 +30,7 @@ V8 adds `users.must_change_password BOOLEAN NOT NULL DEFAULT FALSE`, preserving 
 ## V9 teacher removal
 
 V9 adds nullable `users.deleted_at`. Admin Delete sets this timestamp and deactivates the teacher. The row and its unique email remain to preserve request and movement history; the teacher list excludes removed accounts. This migration does not change existing rows.
+
+## V10 archive physical movements
+
+V10 adds `archive_documents` and append-only `archive_document_movements`. Existing request rows remain in `service_requests` with their original JSON answers. Physical IN creates a unique `AFD-{request ID}` document reference; OUT, RETURNED and DISPOSAL lock the document and enforce STORED → RETRIEVED → STORED or STORED → DISPOSED. One movement is allowed per approved request. The administrator explicitly records movement after approval. `storage_at` is UTC; the five-year retention date is derived from it. History is never deleted automatically. V10 applied successfully in an isolated MySQL 8.4 test schema; it was not applied to the existing application schema.

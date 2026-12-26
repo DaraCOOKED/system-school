@@ -226,3 +226,11 @@ Implemented canonical form definitions, schema migration V7, server validation, 
 ## Branch workflow (26 December 2026)
 
 - The stakeholder requested `main` as the sole working branch. `main` was fast-forwarded to include the verified password change and the existing sidebar work. Future implementation uses `main`.
+
+## Event, archive and copying module work (26 December 2026)
+
+- Replaced hash-only service submenu destinations with dedicated overview, requests and reports URLs, plus event calendar, archive file management/history and copying history. The shared PSE sidebar and Material Management pages remain in place.
+- Updated canonical requester forms from the verified form evidence. Event details are structured, transportation and letters are conditional; archive branches and declarations are retained; copying shows provisional sheet/side totals without stock deductions. Existing JSON answers are preserved.
+- Added server-filtered service lists, SQL-backed analytics, detailed Excel request exports, archive document/movement APIs and additive V10. V10 applied to a fresh disposable MySQL 8.4 test schema. An isolated integration test exercised all three submissions, approvals, archive IN/OUT/RETURNED/DISPOSAL state transitions, analytics and XLSX creation. The existing live schema and KOOMPI deployment were not changed.
+- Open decisions: whether students receive direct accounts or teachers submit on their behalf; whether copying counts refer to physical sheets. Direct SMTP delivery, authenticated browser flows and mobile interaction still need verification. The temporary MySQL test instance has no connection to production.
+- Verification: Java 21 `./mvnw verify` passed 73 tests with zero failures and zero skips against the isolated MySQL schema. Flyway V1–V10 applied there. `npm run test` passed four tests; `npm run build` passed with all service submenu routes. The MySQL test health probe needed external SMTP health checking disabled; no SMTP send was made. No live application database or KOOMPI deployment was changed.

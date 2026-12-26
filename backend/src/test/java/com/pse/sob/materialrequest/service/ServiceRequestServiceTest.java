@@ -26,9 +26,37 @@ class ServiceRequestServiceTest {
                 .thenReturn(new ServiceRequestRepository.Requester(2, "Teacher", "teacher@example.test"));
         when(repository.create(eq("event-support"), any(), eq("Conference"), anyString())).thenReturn(42L);
         var created = service.submit("event-support", Map.of("eventType", "Conference",
-                "eventPurpose", "Networking", "eventDetails", "Tomorrow, 20 people"), "teacher@example.test");
+                "eventPurpose", "Networking", "eventDate", "2026-12-28", "eventTime", "09:00",
+                "eventVenue", "Room 1", "eventParticipants", "20", "transportNeeded", "No"), "teacher@example.test");
         assertThat(created.reference()).isEqualTo("ES-0042");
         verify(repository).create(eq("event-support"), any(), eq("Conference"), contains("Teacher"));
+    }
+
+    @Test
+    void copyingSubmissionKeepsBothQuantities() {
+        when(repository.requester("teacher@example.test"))
+                .thenReturn(new ServiceRequestRepository.Requester(2, "Teacher", "teacher@example.test"));
+        when(repository.create(eq("copying"), any(), eq("Exam, Teacher"), anyString())).thenReturn(43L);
+        var created = service.submit("copying", Map.of("role", "Teaching staff", "section", "SoB",
+                "originalPapers", "2", "oneSidedPapers", "0", "twoSidedPapers", "7",
+                "documentType", "Exam, Teacher"), "teacher@example.test");
+        assertThat(created.reference()).isEqualTo("CP-0043");
+        verify(repository).create(eq("copying"), any(), anyString(), contains("\"twoSidedPapers\":\"7\""));
+    }
+
+    @Test
+    void archiveSubmissionSnapshotsRequesterEmail() {
+        when(repository.requester("teacher@example.test"))
+                .thenReturn(new ServiceRequestRepository.Requester(2, "Teacher", "teacher@example.test"));
+        when(repository.create(eq("archived-files"), any(), anyString(), anyString())).thenReturn(44L);
+        var created = service.submit("archived-files", Map.of(
+                "requestType", "Doc. RETURNED - Returning back to storage room", "role", "Academic Officer",
+                "filingType", "Examination", "referenceNumber", "AFD-1", "expectedTakingOutDate", "2026-12-28",
+                "returningBackDate", "2026-12-28T09:00", "remarks", "Returned",
+                "declaration", "I confirm that the information provided above is accurate and understand that all archived files must be properly recorded when returned."),
+                "teacher@example.test");
+        assertThat(created.reference()).isEqualTo("AF-0044");
+        verify(repository).create(eq("archived-files"), any(), anyString(), contains("teacher@example.test"));
     }
 
     @Test

@@ -7,7 +7,7 @@ export function isServiceCode(value: string): value is ServiceCode {
 }
 
 export type FormField = {
-  key: string; label: string; type: "identity" | "text" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "date" | "time" | "datetime-local";
+  key: string; label: string; type: "identity" | "emailIdentity" | "text" | "textarea" | "select" | "radio" | "checkboxes" | "number" | "date" | "time" | "datetime-local";
   required: boolean; options: string[] | null; visibleWhenKey: string | null; visibleWhenValue: string | null;
 };
 export type FormSection = { title: string; description: string | null; optional: boolean | null; showFor: string[] | null; fields: FormField[] };

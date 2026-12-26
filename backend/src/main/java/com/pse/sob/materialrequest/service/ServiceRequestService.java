@@ -28,7 +28,7 @@ public class ServiceRequestService {
     public Created submit(String code, Map<String, Object> input, String email) {
         var form = forms.get(code);
         var requester = repository.requester(email);
-        var answers = forms.clean(form, input, requester.name());
+        var answers = forms.clean(form, input, requester.name(), requester.email());
         String summary = switch (code) {
             case "event-support" -> (String) answers.get("eventType");
             case "archived-files" -> (String) answers.get("requestType") + " · "

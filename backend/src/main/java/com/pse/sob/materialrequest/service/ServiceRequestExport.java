@@ -13,7 +13,7 @@ class ServiceRequestExport {
         try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
             var sheet = workbook.createSheet("Requests");
             var header = sheet.createRow(0);
-            String[] columns = {"Reference", "Requester", "Email", "Summary", "Status", "Submitted UTC", "Decided UTC", "Response"};
+            String[] columns = {"Reference", "Requester", "Email", "Summary", "Status", "Submitted UTC", "Decided UTC", "Response", "Form answers (JSON)"};
             for (int column = 0; column < columns.length; column++) header.createCell(column).setCellValue(columns[column]);
             int index = 1;
             for (var request : requests) {
@@ -21,7 +21,8 @@ class ServiceRequestExport {
                 Object[] values = {
                     ServiceRequestService.reference((String) request.get("service_code"), ((Number) request.get("id")).longValue()),
                     request.get("requester_name"), request.get("requester_email"), request.get("summary"),
-                    request.get("status"), request.get("created_at"), request.get("decided_at"), request.get("decision_reason")
+                    request.get("status"), request.get("created_at"), request.get("decided_at"), request.get("decision_reason"),
+                    request.get("answers")
                 };
                 for (int column = 0; column < values.length; column++) row.createCell(column).setCellValue(safe(values[column]));
             }
