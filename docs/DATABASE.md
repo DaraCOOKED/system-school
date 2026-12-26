@@ -22,3 +22,11 @@ Keep applied migrations intact. Use `V2` and later for shared changes. Original 
 `V5` backfills a requester email snapshot on existing requests and requires it for new requests, adds approval instructions, and extends notifications with Sending status, provider ID, persisted payload, UUID idempotency key and first-attempt time. Existing decision fields and records are retained. A key is unique per notification, including separate delay and subsequent final-decision notifications.
 
 `V6` is an additive material metadata migration: nullable category, budget code, description and generated image filename, plus a category index and check constraint. Existing material quantities, request items and stock movements remain unchanged. Back up the database and verify the migration in an isolated MySQL schema before applying it to an existing deployment. The configured test account in this workspace currently fails authentication, so V6 has not been applied to the live database.
+
+## V8 teacher temporary-password flag
+
+V8 adds `users.must_change_password BOOLEAN NOT NULL DEFAULT FALSE`, preserving existing accounts. Admin-created and resent teacher credentials set it to true. A successful teacher password change clears it. No existing user rows are deleted or re-keyed.
+
+## V9 teacher removal
+
+V9 adds nullable `users.deleted_at`. Admin Delete sets this timestamp and deactivates the teacher. The row and its unique email remain to preserve request and movement history; the teacher list excludes removed accounts. This migration does not change existing rows.

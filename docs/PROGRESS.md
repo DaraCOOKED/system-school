@@ -183,3 +183,42 @@ Implemented canonical form definitions, schema migration V7, server validation, 
 - Reused the Material Overview navigation pattern across all four services, with shared active states, animated disclosure panels, and route-based expansion. Added links to existing service dashboard sections and retained the desktop resize controls, icon rail, and mobile drawer.
 - Java 21 `mvn verify` passed with 46 tests passing and three MySQL integration tests skipped. Local MySQL was unavailable. Frontend `npm run test` passed four tests, and `npm run build` passed outside the sandbox after its TypeScript subprocess output could be read.
 - Chromium with fixture API responses verified all 12 service links, direct request-detail visits, active states, browser history, the desktop icon rail and compact mode, and the 375px mobile drawer. Live authenticated browser verification was unavailable without the local database.
+
+## Teacher account and material form update (25 December 2026)
+
+- The admin teacher form now submits name and email only. The backend generates a temporary password, stores a BCrypt hash, and uses the existing SMTP or Resend client for direct delivery. A failed provider call returns a safe error and rolls back account creation. LOG and test-recipient modes reject account creation so a credential cannot be routed elsewhere or falsely reported delivered.
+- Added a teacher-only My Account page and session-bound password update API. The material request form now stacks its sections and places Submit request in a bordered footer.
+- Assumption: account creation confirms provider acceptance, not final mailbox delivery, because the existing providers do not give synchronous mailbox-delivery confirmation.
+- Verification: Java 21 `mvn verify` passed; frontend `npm run test` passed (2 files, 4 tests); TypeScript `tsc --noEmit` passed; elevated `npm run build` passed. The standard sandbox build initially failed before compilation because Next.js could not create a stream file descriptor for its TypeScript child process.
+- Live API-to-MySQL and provider delivery checks remain unfinished: the configured test-schema account received MySQL access denied on a read-only `SELECT 1`, and no production account email was sent during development. Provider acceptance and failure paths are covered by unit tests; database rollback and the full request path remain unverified against MySQL. The user requested a commit only if all checks pass, so this change is not committed.
+
+
+## Teacher credential delivery and first-login repair (25 December 2026)
+
+- Identified the blocker: `TeacherWelcomeEmail.available()` rejected all nonproduction and all `EMAIL_TEST_MODE=true` runs before invoking the already-configured Gmail SMTP client. Credential delivery now uses the existing provider directly, with an independent exact-address allowlist for development/staging and `@pse.ngo` restriction for production. Existing request-notification routing is unchanged.
+- Added additive V8 `must_change_password` (false for existing users), first-login API gate, frontend redirect to My Account, and admin resend of fresh temporary credentials. A failed provider call rolls back the insert or password change. The existing manual reset endpoint also marks a password change required.
+- Java 21 `mvn verify`, frontend `npm run test`, and elevated `npm run build` passed. SMTP calls in tests are mocked; no real email or live database record was created. The three MySQL integration tests remain skipped under the current test-schema access limitation. A live provider acceptance check and V8 migration against the dedicated test schema remain unfinished.
+
+## Teacher creation validation diagnostic (25 December 2026)
+
+- The name `somnangdara` and address `dara.somnang020@gmail.com` pass the current two-field `NewTeacher` Bean Validation DTO; no password field is required in this checkout. The admin Teachers UI now displays the backend's field-specific validation errors and trims the submitted name/email so a generic validation message does not hide the actual failing field.
+- Local `main` contains the credential-delivery fix but is one commit ahead of `origin/main`. A deployed frontend/backend version mismatch is possible; the running site's URL and backend response fields are needed to confirm it. No live account or email was created during this diagnostic.
+
+
+## Teacher credential recipient and template update (25 December 2026)
+
+- Superseded the earlier mandatory `@pse.ngo` and test-address allowlists: valid email domains are accepted by default, with optional `TEACHER_ALLOWED_EMAIL_DOMAINS` for future exact-domain restrictions. Existing admin authorization, duplicate-email protection, BCrypt hashing, first-login password change, and transactional resend remain.
+- Credential email now uses the requested subject, teacher name, exact entered address, temporary password, sign-in link, and SoB signature. HTML escapes teacher-provided text. Gmail SMTP delivery uses the existing client and does not reroute to request-notification test recipients.
+- The controller already accepts only `fullName` and `email`; the existing DTO validation test covers those fields without an admin password. A running backend with an older `password` requirement must be updated separately. No KOOMPI deployment or database records were changed.
+- Verification for this update: Java 21 `./mvnw verify` passed (64 tests, zero failures, three existing MySQL integration tests skipped); frontend `npm run test` passed four tests and `npm run build` passed. Unit tests mock SMTP and Resend; no real credential email or MySQL record was created. The running KOOMPI service was not modified or redeployed, so its backend version and live delivery remain unverified.
+
+## Admin teacher removal and password reset actions (25 December 2026)
+
+- The Teachers page now shows Delete and Reset password actions. Reset password uses the existing generated temporary password and direct email endpoint; it invalidates the old password only when provider delivery succeeds. Delete deactivates and hides the teacher while preserving the user row, unique email and historical references.
+- Added V9 `users.deleted_at` and restricted listing, activation, manual reset and credential resend to accounts without that marker. Existing teacher sessions lose access to protected APIs through the current active-account check. No live account or database record was changed.
+- Verification: backend `./mvnw verify` passed (66 tests, zero failures, three existing MySQL integration tests skipped); frontend `npm run test` passed four tests and `npm run build` passed outside the sandbox. The sandbox build hit its known TypeScript child-process file-descriptor restriction. V9 was not applied to a live or dedicated test schema; deployment should apply it through Flyway before serving these API changes.
+
+## Teacher password minimum (26 December 2026)
+
+- Teacher self-service password changes and admin manual password resets now accept six or more characters, with the existing 72 UTF-8 byte maximum. The My Account form enforces and explains the six-character minimum. Generated temporary passwords remain unchanged.
+- The feature branch was updated with current `main`; its admin sidebar and teacher account documentation were both retained. Java 21 `./mvnw verify` passed (68 tests, zero failures, three MySQL integration tests skipped). Frontend `npm run test` passed four tests and `npm run build` passed outside the sandbox after the known TypeScript subprocess error inside it. No live database or email operation was run.

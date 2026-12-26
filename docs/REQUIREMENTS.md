@@ -110,3 +110,18 @@ All three services use the existing two-hour session, CSRF, admin security, and 
 ## Admin service navigation (24 December 2026)
 
 The sidebar presents Material Overview, Event Support, Archived File Request, and Copying Request as a single-open accordion. The current service opens when an admin follows a dashboard or request-detail link. Each service keeps its existing routes. The three shared service dashboards provide deep links to their overview, request filters, and summary counts. Event Calendar opens the event request submission-date filters. Archive Records and Request History open their service request tables, with decision history available from each request detail.
+
+## Teacher account updates (25 December 2026)
+
+- Admin enters only teacher full name and email. Spring Boot generates a 24-byte cryptographically random temporary password, encodes it with BCrypt, and emails it to the entered address. The password is never returned by the API.
+- Teacher creation is available only with direct email delivery in the production profile with test routing disabled. LOG or test-routing modes return a service-unavailable error without creating an account. A provider failure rolls back the insert. Provider acceptance is the confirmation shown in the UI; mailbox delivery is not observable synchronously.
+- Teachers can view their own identity through the existing session `/api/auth/me` endpoint and change their own password after current-password verification. Passwords must be at least 6 characters and at most 72 UTF-8 bytes, with matching confirmation.
+- The material form uses full-width vertical sections and a separate action footer. Existing form questions and picker behavior remain unchanged.
+
+## Teacher credentials and first login (25 December 2026)
+
+- Admin-created teacher credentials use a random 24-byte temporary password, stored only as a BCrypt hash. A new teacher must change that password before using request APIs. Existing accounts default to no required change in V8; admin resend and manual reset set the requirement.
+- Teacher credential recipients may use any valid email domain by default, including Gmail, Outlook, and PSE. A future production restriction can be set with `TEACHER_ALLOWED_EMAIL_DOMAINS` (comma-separated exact domains). Admin authorization remains required.
+- Credential emails go to the teacher account address through the configured SMTP or Resend provider. Existing request-notification test routing is unchanged and is never used for credentials. Provider acceptance is reported accurately; mailbox delivery cannot be confirmed synchronously.
+- Resend generates a fresh temporary password and updates the existing teacher row. A provider failure rolls back the password change, leaving the previous password valid. No password appears in API responses or logs.
+- The admin Teachers page calls this action **Reset password**. Delete revokes a teacher's access and hides the account from the list while retaining its row, unique email, and historical references. Deleted accounts cannot be reactivated or reset through the admin endpoints.

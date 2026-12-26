@@ -18,12 +18,12 @@ class AccountRepository {
     Optional<Credentials> credentials(String email) {
         List<Credentials> rows = jdbc.query("""
                 SELECT id, full_name, email, role, password_hash, active,
-                       failed_login_attempts, locked_until
+                       failed_login_attempts, locked_until, must_change_password
                 FROM users WHERE email = ?
                 """, (row, index) -> new Credentials(
                 row.getLong("id"), row.getString("full_name"), row.getString("email"),
                 row.getString("role"), row.getString("password_hash"), row.getBoolean("active"),
-                row.getInt("failed_login_attempts"), row.getTimestamp("locked_until") == null
+                row.getInt("failed_login_attempts"), row.getBoolean("must_change_password"), row.getTimestamp("locked_until") == null
                         ? null : row.getTimestamp("locked_until").toInstant()), email);
         return rows.stream().findFirst();
     }
@@ -38,7 +38,7 @@ class AccountRepository {
     }
 
     record Credentials(long id, String name, String email, String role, String hash,
-                       boolean active, int attempts, Instant lockedUntil) {
-        Account account() { return new Account(id, name, email, role); }
+                       boolean active, int attempts, boolean mustChangePassword, Instant lockedUntil) {
+        Account account() { return new Account(id, name, email, role, mustChangePassword); }
     }
 }

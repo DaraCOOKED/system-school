@@ -25,11 +25,23 @@ Requests use the same-origin `/api` prefix and JSON. The table records the curre
 | `GET /api/admin/materials/{id}/movements` | Admin | Paged movement history for one material. |
 | `GET /api/admin/materials/movements` | Admin | Paged movement history across materials. Optional `materialId`, material/movement/request ID `search`, `movementType`, and Phnom Penh local `from`/`to` dates apply before pagination. |
 | `GET /api/admin/teachers` | Admin | Paged teacher account array. |
-| `POST /api/admin/teachers` | Admin | `{ fullName, email, password }` creates a teacher. |
+| `POST /api/admin/teachers` | Admin | `{ fullName, email }` creates a teacher and emails a generated temporary password. |
 | `PATCH /api/admin/teachers/{id}` | Admin | `{ active }` activates or deactivates a teacher. |
+| `DELETE /api/admin/teachers/{id}` | Admin | Revokes access and hides the teacher from the list; retains the account row for request history. |
 | `POST /api/admin/teachers/{id}/reset-password` | Admin | `{ password }` changes a teacher password and clears a login lock. |
 | `GET /api/admin/dashboard/summary` | Admin | Counts by request status and low-stock count. |
 
 Handled business and validation errors use `application/problem+json` with a machine-readable `code`. Bean Validation errors carry an `errors` field map. Stock conflicts currently include only a message, not structured shortages. Approved and rejected requests return 409 on further decisions. Delayed requests can later be approved or rejected. A second delay returns 409. Authentication and authorization failures return 401 and 403 respectively. Mutation calls require the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie.
 
 `GET /api/admin/material-requests/email-settings` exposes mode, test mode and the test recipient to admins only, never credentials. Details include the full notification history with IDs, provider IDs, attempts, safe failures and timestamps. Availability dates are required and cannot be in the past. Instructions are optional, trimmed and limited to 2000 characters.
+
+### Teacher account updates
+
+- `POST /api/admin/teachers` (admin): `{ "fullName": "...", "email": "..." }`. Generates and emails a temporary password; returns `{ "id": 1 }` only after provider acceptance. Returns 409 for duplicate email, 503 when direct email is unavailable, or 502 if provider delivery fails. Never returns the password.
+- `POST /api/account/password` (teacher session): `{ "currentPassword": "...", "newPassword": "...", "confirmPassword": "..." }`. Returns 204 on success. The account is identified by the session, with no user ID in the request.
+
+### Teacher credential resend and first login
+
+- `POST /api/admin/teachers/{id}/resend-credentials` (admin): generates a fresh temporary password, updates the existing teacher hash and first-login flag, and sends to the stored email. Returns 200 only after provider acceptance; 502 rolls back the hash update. The password is never returned.
+- The Teachers page labels this action **Reset password**. `DELETE /api/admin/teachers/{id}` marks the account inactive and deleted; repeat deletion returns 404. Deleted teachers cannot be activated or sent new credentials.
+- `GET /api/auth/me` and login responses include `mustChangePassword`. A teacher with this flag may use `/api/auth/me`, `/api/auth/logout`, `/api/auth/csrf`, and `POST /api/account/password`; other authenticated APIs return 403 `PASSWORD_CHANGE_REQUIRED` until the password is changed.

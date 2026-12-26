@@ -70,3 +70,7 @@ Delivery webhooks, automatic retries and a reconciliation UI are outside this ch
 - Frontend: updated `app/admin/requests/[id]/page.tsx` with decision inputs, native accessible modal focus/Escape handling, submission guard, test banner, notification history, polling and per-notification retry.
 - Tests: updated notification service/template and request service tests; new Resend REST contract, decision authorization and MySQL decision workflow tests.
 - Configuration/docs: `.env.example`, README, architecture, API, database, requirements, plan, progress, user flow and this guide. `.gitignore` already excludes secrets and needed no change.
+
+## Teacher welcome credentials
+
+Admin teacher creation and credential resend send directly to the teacher account address through the selected SMTP or Resend provider. Valid email domains are accepted by default; `TEACHER_ALLOWED_EMAIL_DOMAINS` can restrict recipients to exact domains later. `EMAIL_TEST_MODE` continues to control request notifications but never redirects credentials. LOG mode returns 503. Provider rejection returns 502 and rolls back account or password changes. The UI confirms provider acceptance, not final mailbox delivery. Temporary credentials are not stored in notification payload tables or returned by the API. New and resent credentials require a password change before using request services.
