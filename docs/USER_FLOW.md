@@ -12,6 +12,7 @@
 
 1. Open the Admin icon and sign in through the dedicated page.
 2. View the dashboard or open a request. Check its requested quantities, current stock and decision history.
+   On the Material Requests list, hover over a row or focus its Preview button to inspect current stock and status. The preview offers Approve, Delay and Reject for Pending requests; Approve and Reject for Delayed requests; and a read-only decision summary for final requests. Selecting an action opens a confirmation dialog without leaving the list.
 3. Approve when all items can be fulfilled, delay a pending request with a reason, or reject with a reason. A delayed request remains active for manual approval or rejection later. Approval deducts stock and records movements.
 4. Set a future Phnom Penh pickup date and time and optional instructions when approving. Check the test-recipient banner and notification history. Retry a failed or interrupted notification independently of the decision where allowed.
 5. Restock, adjust, or deactivate inventory, view movement history, and manage authorized teacher accounts.

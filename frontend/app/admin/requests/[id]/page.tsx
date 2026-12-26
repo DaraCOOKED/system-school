@@ -6,18 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { formatDate, PageHeading, StatusBadge } from "@/components/common/ui";
 import { http } from "@/lib/http";
-import { pickupValidationMessage } from "@/lib/pickup-time";
-
-function phnomPenhInput(value: Date) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Phnom_Penh", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(value).reduce<Record<string, string>>((result, part) => {
-    if (part.type !== "literal") result[part.type] = part.value;
-    return result;
-  }, {});
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
-}
+import { phnomPenhInput, pickupValidationMessage } from "@/lib/pickup-time";
 
 type Notice = { id: number; notification_type: string; status: string; last_error: string | null; provider_message_id: string | null; sent_at: string | null };
 const notificationLabel: Record<string, string> = { PENDING: "Not sent", SENDING: "Sending", SENT: "Sent to provider", FAILED: "Failed" };
