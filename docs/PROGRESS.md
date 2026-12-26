@@ -222,3 +222,7 @@ Implemented canonical form definitions, schema migration V7, server validation, 
 
 - Teacher self-service password changes and admin manual password resets now accept six or more characters, with the existing 72 UTF-8 byte maximum. The My Account form enforces and explains the six-character minimum. Generated temporary passwords remain unchanged.
 - The feature branch was updated with current `main`; its admin sidebar and teacher account documentation were both retained. Java 21 `./mvnw verify` passed (68 tests, zero failures, three MySQL integration tests skipped). Frontend `npm run test` passed four tests and `npm run build` passed outside the sandbox after the known TypeScript subprocess error inside it. No live database or email operation was run.
+
+## Branch workflow (26 December 2026)
+
+- The stakeholder requested `main` as the sole working branch. `main` was fast-forwarded to include the verified password change and the existing sidebar work. Future implementation uses `main`.

@@ -3,7 +3,7 @@
 ## Workflow
 
 - Read the relevant docs and inspect Git, the tree, Java 21, Maven, Node, npm and MySQL before modifying code. Report conflicts with existing code and preserve teammates' files and conventions.
-- Work on `feat/material-request` in the phases in [the implementation plan](docs/IMPLEMENTATION_PLAN.md). Run `mvn verify` in `backend/` and `npm run test` plus `npm run build` in `frontend/` after each phase. Update the affected docs and commit before reporting. Stop after a phase unless the user named a range. Report real results and any unfinished checks.
+- Work on `main` in the phases in [the implementation plan](docs/IMPLEMENTATION_PLAN.md). Run `mvn verify` in `backend/` and `npm run test` plus `npm run build` in `frontend/` after each phase. Update the affected docs and commit before reporting. Stop after a phase unless the user named a range. Report real results and any unfinished checks.
 - Follow confirmed requirements and documented defaults. Log assumptions in `docs/REQUIREMENTS.md` and blockers in `docs/PROGRESS.md`. Preserve actual form wording and options when supplied. Never invent questions.
 - Ask before installing system software, destructive database commands outside the test schema, or adding a dependency outside the selected stack. Use exact stable versions and resolve peer conflicts without forcing npm. Never force-push, hard-reset, rewrite history, or delete branches.
 
