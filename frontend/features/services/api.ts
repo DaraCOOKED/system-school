@@ -13,7 +13,7 @@ export type FormField = {
 export type FormSection = { title: string; description: string | null; optional: boolean | null; showFor: string[] | null; fields: FormField[] };
 export type ServiceForm = { code: ServiceCode; title: string; description: string | null; sections: FormSection[] };
 export type Answer = string | string[];
-export type ServiceRequestRow = { id: number; service_code: ServiceCode; requester_name: string; summary: string; status: string; created_at: string; decided_at: string | null };
+export type ServiceRequestRow = { id: number; service_code: ServiceCode; requester_name: string; summary: string; status: string; created_at: string; decided_at: string | null; answers?: string };
 export type ServiceRequestDetail = ServiceRequestRow & { requester_email: string; answers: Record<string, Answer>; decision_reason: string | null; decided_by_name: string | null; history: { id: number; status: string; reason: string | null; actor_name: string; created_at: string }[]; notifications: { id: number; status: string; attempt_count: number; provider_message_id: string | null; last_error: string | null; sent_at: string | null }[] };
 export type ServiceSummary = { total: number; pending: number; approved: number; rejected: number };
 

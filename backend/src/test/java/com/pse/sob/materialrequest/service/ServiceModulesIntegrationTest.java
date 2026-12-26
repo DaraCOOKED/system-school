@@ -93,6 +93,12 @@ class ServiceModulesIntegrationTest {
             try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(export.excel(rows)))) {
                 assertThat(workbook.getSheetAt(0).getLastRowNum()).isGreaterThan(0);
             }
+            try (var report = new XSSFWorkbook(new ByteArrayInputStream(export.report(
+                    repository.export("archived-files", new ServiceRequestRepository.Filter(null, null, null, null,
+                            Map.of(), null, null)), analytics.analytics("archived-files"), documents.exportHistory())))) {
+                assertThat(report.getSheet("Analytics").getLastRowNum()).isGreaterThan(0);
+                assertThat(report.getSheet("File movements").getLastRowNum()).isGreaterThanOrEqualTo(4);
+            }
         } finally { SecurityContextHolder.clearContext(); }
     }
 

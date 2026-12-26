@@ -29,10 +29,26 @@ class ServiceRequestController {
     private final ServiceRequestService service;
     private final ServiceRequestRepository repository;
     private final ServiceRequestExport export;
+    private final ServiceAnalyticsRepository analytics;
+    private final ArchiveDocumentService documents;
 
     ServiceRequestController(ServiceForms forms, ServiceRequestService service,
-            ServiceRequestRepository repository, ServiceRequestExport export) {
+            ServiceRequestRepository repository, ServiceRequestExport export,
+            ServiceAnalyticsRepository analytics, ArchiveDocumentService documents) {
         this.forms = forms; this.service = service; this.repository = repository; this.export = export;
+        this.analytics = analytics; this.documents = documents;
+    }
+
+    @GetMapping("/admin/services/{code}/report.xlsx")
+    ResponseEntity<byte[]> report(@PathVariable String code) {
+        forms.get(code);
+        var data = export.report(repository.export(code, new ServiceRequestRepository.Filter(
+                        null, null, null, null, Map.of(), null, null)), analytics.analytics(code),
+                code.equals("archived-files") ? documents.exportHistory() : List.of());
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + code + "-report.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(data);
     }
 
     @GetMapping("/service-requests/{code}/form")

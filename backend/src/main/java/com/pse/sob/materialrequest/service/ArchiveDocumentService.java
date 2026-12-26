@@ -56,6 +56,16 @@ class ArchiveDocumentService {
                 to, to == null ? null : to.plusDays(1).atStartOfDay().minusHours(7), size, page * size);
     }
 
+    List<Map<String, Object>> exportHistory() {
+        return jdbc.queryForList("""
+                SELECT m.id, m.action, m.request_id, m.occurred_at, d.reference, d.title,
+                       d.filing_type, d.academic_year, d.location, u.full_name AS actor_name
+                FROM archive_document_movements m
+                JOIN archive_documents d ON d.id = m.document_id JOIN users u ON u.id = m.actor_id
+                ORDER BY m.id DESC
+                """);
+    }
+
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     String execute(long requestId, String documentReference, boolean confirmDisposal, String actorEmail) {

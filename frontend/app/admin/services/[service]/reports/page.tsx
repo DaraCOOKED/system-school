@@ -22,10 +22,10 @@ export default function ServiceReportsPage() {
   if (!isServiceCode(service)) return <PageHeading title="Service not found" />;
   async function download() {
     try {
-      const response = await fetch(`/api/admin/services/${service}/export.xlsx`, { credentials: "same-origin" });
+      const response = await fetch(`/api/admin/services/${service}/report.xlsx`, { credentials: "same-origin" });
       if (!response.ok) throw new Error();
       const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a"); link.href = url; link.download = `${service}-requests.xlsx`; link.click();
+      const link = document.createElement("a"); link.href = url; link.download = `${service}-report.xlsx`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { setError("Excel export could not be downloaded."); }
   }
